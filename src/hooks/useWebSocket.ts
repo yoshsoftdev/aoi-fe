@@ -46,6 +46,8 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
   // Store dashboard data by parameter_id
   const [data, setData] = useState<Map<string, DashboardData>>(new Map())
   const [connected, setConnected] = useState(false)
+  // Bumped after the socket closes, so the connect effect runs again.
+  const [reconnectKey, setReconnectKey] = useState(0)
   const wsRef = useRef<WebSocket | null>(null)
   const initializedRef = useRef(false)
   const { showToast } = useToast()
@@ -190,15 +192,6 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
       }))
     }
     
-    ws.onerror = (error) => {
-      console.error('[WebSocket] Error:', error)
-    }
-    
-    ws.onclose = () => {
-      setConnected(false)
-      console.log('[WebSocket] Connection closed')
-    }
-
     ws.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data)
@@ -399,20 +392,21 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
       setConnected(false)
     }
 
+    let unmounted = false
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
     ws.onclose = () => {
       setConnected(false)
-      // Reconnect after 3 seconds
-      setTimeout(() => {
-        if (wsRef.current?.readyState === WebSocket.CLOSED) {
-          // Reconnect logic handled by useEffect
-        }
-      }, 3000)
+      if (unmounted) return
+      // Backend restart or network drop: try again in 3 s, forever.
+      retryTimer = setTimeout(() => setReconnectKey((k) => k + 1), 3000)
     }
 
     return () => {
+      unmounted = true
+      clearTimeout(retryTimer)
       ws.close()
     }
-  }, [])
+  }, [reconnectKey])
 
   return { data, connected }
 }

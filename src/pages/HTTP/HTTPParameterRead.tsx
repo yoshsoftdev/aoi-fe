@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Globe, Play, Save, Loader2, ChevronRight, ChevronDown, Check } from 'lucide-react'
 import { useToast } from '@/contexts/ToastContext'
 import { httpService } from '@/services/httpService'
+import { getAdminToken } from '@/services/api'
 
 export function HTTPParameterRead() {
   const { showToast } = useToast()
@@ -215,10 +216,12 @@ export function HTTPParameterRead() {
       })
 
       // Call backend API to test fetch
+      const adminToken = getAdminToken()
       const response = await fetch('/api/v1/http/test-fetch', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {}),
         },
         body: JSON.stringify({
           url,

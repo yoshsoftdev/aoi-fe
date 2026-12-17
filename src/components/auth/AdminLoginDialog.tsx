@@ -17,22 +17,19 @@ export function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialogProps) 
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
     setIsLoading(true)
 
-    // Simulate a small delay for better UX
-    setTimeout(() => {
-      const success = login(password)
-      if (success) {
-        setPassword('')
-        onOpenChange(false)
-      } else {
-        setError('Password salah. Silakan coba lagi.')
-      }
-      setIsLoading(false)
-    }, 300)
+    const loginError = await login(password)
+    setIsLoading(false)
+    if (loginError) {
+      setError(loginError)
+      return
+    }
+    setPassword('')
+    onOpenChange(false)
   }
 
   const handleClose = () => {

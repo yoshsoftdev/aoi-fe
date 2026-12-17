@@ -38,5 +38,33 @@ const api = axios.create({
   },
 })
 
+// Admin password, sent as a bearer token; the backend refuses changes without it.
+export const ADMIN_TOKEN_KEY = 'aoi_admin_token'
+
+export const getAdminToken = (): string | null => {
+  try {
+    return localStorage.getItem(ADMIN_TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+api.interceptors.request.use((config) => {
+  const token = getAdminToken()
+  if (token && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+api.interceptors.response.use(undefined, (error) => {
+  // Stored password no longer accepted (changed on server): drop admin mode.
+  if (error.response?.status === 401 && getAdminToken()) {
+    localStorage.removeItem(ADMIN_TOKEN_KEY)
+    window.dispatchEvent(new Event('aoi-admin-logout'))
+  }
+  return Promise.reject(error)
+})
+
 export default api
 

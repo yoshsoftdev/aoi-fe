@@ -4,10 +4,51 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Plus, Trash2, Edit, Play, Pause } from 'lucide-react'
-import { workflowService, type Workflow } from '@/services/workflowService'
+import { workflowService, type Workflow, type WorkflowTree, type TreeNode, type Condition, type ValueSource } from '@/services/workflowService'
+import { parameterService } from '@/services/parameterService'
+import { setPointService } from '@/services/setPointService'
 import { WorkflowForm } from './workflow-form'
 import { WorkflowBuilder } from './workflow-builder'
 import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog'
+
+type NameOf = (kind: string | undefined, id: number | undefined) => string
+
+// Version-2 (builder) workflows keep their logic in tree_data, not in conditions/actions.
+export function summarizeTree(tree: WorkflowTree, nameOf: NameOf) {
+  const conditions: string[] = []
+  const actions: string[] = []
+  const src = (v?: ValueSource) => (!v ? '?' : v.type === 'static' ? String(v.value ?? '?') : nameOf(v.type, v.source_id))
+  const cond = (c?: Condition) => {
+    if (c?.type === 'time_window' && c.time_window) return `Jam ${c.time_window.start_time}–${c.time_window.end_time}`
+    if (c?.type === 'parameter_status' && c.parameter_status)
+      return `${nameOf('parameter', c.parameter_status.source_id)} ${c.parameter_status.status}`
+    return `${src(c?.left)} ${c?.operator ?? '?'} ${src(c?.right)}`
+  }
+  const action = (n: TreeNode) => {
+    const d = n.action_data || {}
+    if (n.action_type === 'ALARM_NOTIFICATION') return `Alarm: ${d.title || d.message || 'tanpa judul'}`
+    if (n.action_type === 'WRITE_PRESET') return `Trigger preset ${nameOf('parameter', d.target_id)}`
+    const value = d.value_source === 'setpoint' ? nameOf('setpoint', d.setpoint_id) : d.value
+    return `Tulis ${nameOf(d.target_type, d.target_id)} = ${value ?? '?'}`
+  }
+  const walk = (nodes: TreeNode[] | undefined, prefix: string) =>
+    nodes?.forEach((n) => {
+      if (n.type === 'if') {
+        const text = cond(n.condition)
+        conditions.push(text)
+        walk(n.then, `${prefix}${text} → `)
+        walk(n.else, `${prefix}NOT (${text}) → `)
+      } else if (n.type === 'timer') {
+        const t = n.timer_data
+        walk(n.then, `${prefix}tunggu ${t?.duration ?? '?'} ${t?.unit ?? ''} → `)
+      } else {
+        actions.push(prefix + action(n))
+        walk(n.then, prefix)
+      }
+    })
+  walk(tree.root ? [tree.root] : [], '')
+  return { conditions, actions }
+}
 
 interface WorkflowViewProps {
   onBuilderOpenChange?: (isOpen: boolean) => void
@@ -29,6 +70,13 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
     queryKey: ['workflows'],
     queryFn: () => workflowService.getAll(),
   })
+  const { data: parameters = [] } = useQuery({ queryKey: ['parameters'], queryFn: () => parameterService.getAll() })
+  const { data: setPoints = [] } = useQuery({ queryKey: ['set-points'], queryFn: () => setPointService.getAll() })
+  const nameOf: NameOf = (kind, id) => {
+    const list: { id: number; nama?: string; name?: string }[] = kind === 'setpoint' ? setPoints : parameters
+    const item = list.find((x) => x.id === id)
+    return item?.nama || item?.name || `${kind === 'setpoint' ? 'Set-point' : 'Parameter'} ${id ?? '?'}`
+  }
 
   const deleteMutation = useMutation({
     mutationFn: (id: number) => workflowService.delete(id),
@@ -150,7 +198,9 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
         </Card>
       ) : (
         <div className="grid gap-4">
-          {workflows.map((workflow) => (
+          {workflows.map((workflow) => {
+            const tree = typeof workflow.tree_data === 'object' ? summarizeTree(workflow.tree_data, nameOf) : null
+            return (
             <Card key={workflow.id}>
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -207,6 +257,9 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
                   <div>
                     <h4 className="text-sm font-semibold mb-2">Kondisi (JIKA)</h4>
                     <div className="space-y-2">
+                      {tree?.conditions.map((text, idx) => (
+                        <div key={idx} className="text-sm bg-muted/50 p-2 rounded font-medium">{text}</div>
+                      ))}
                       {workflow.conditions?.map((condition, idx) => (
                         <div key={idx} className="text-sm bg-muted/50 p-2 rounded">
                           <span className="font-medium">
@@ -226,7 +279,14 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
                   <div>
                     <h4 className="text-sm font-semibold mb-2">Aksi (MAKA)</h4>
                     <div className="space-y-2">
-                      {workflow.actions && workflow.actions.length > 0 ? (
+                      {tree && tree.actions.length > 0 ? (
+                        tree.actions.map((text, idx) => (
+                          <div key={idx} className="text-sm bg-muted/50 p-2 rounded">
+                            <span className="font-semibold text-primary">[{idx + 1}]</span>{' '}
+                            <span className="font-medium">{text}</span>
+                          </div>
+                        ))
+                      ) : workflow.actions && workflow.actions.length > 0 ? (
                         <>
                           {workflow.actions
                             .sort((a, b) => (a.action_order || 0) - (b.action_order || 0)) // Sort by action_order
@@ -307,7 +367,8 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
                 </div>
               </CardContent>
             </Card>
-          ))}
+            )
+          })}
         </div>
       )}
 
