@@ -46,7 +46,7 @@ export function TimerNodeComponent({ data, selected }: TimerNodeComponentProps) 
         <span className="text-sm font-semibold text-white">Timer</span>
         {!data.enabled && (
           <span className="ml-auto rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
-            Disabled
+            Nonaktif
           </span>
         )}
         {hasWarning && data.enabled && (
@@ -59,7 +59,7 @@ export function TimerNodeComponent({ data, selected }: TimerNodeComponentProps) 
         {/* Duration Display */}
         <div className="rounded border border-border bg-secondary px-2 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-            Duration
+            Durasi
           </div>
           <div className="text-sm font-semibold text-foreground">{formatDuration()}</div>
         </div>
@@ -67,9 +67,9 @@ export function TimerNodeComponent({ data, selected }: TimerNodeComponentProps) 
         {/* Unit Display */}
         <div className="rounded border border-border bg-secondary px-2 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-            Unit
+            Satuan
           </div>
-          <div className="text-sm font-semibold text-foreground capitalize">{data.unit || 'seconds'}</div>
+          <div className="text-sm font-semibold text-foreground capitalize">{({ seconds: 'detik', minutes: 'menit', hours: 'jam' } as Record<string, string>)[data.unit || 'seconds'] || data.unit}</div>
         </div>
 
         {/* Validation warning */}
@@ -77,7 +77,7 @@ export function TimerNodeComponent({ data, selected }: TimerNodeComponentProps) 
           <div className="flex items-start gap-1.5 rounded border border-accent/30 bg-accent/10 px-2 py-1.5">
             <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0 text-accent" />
             <span className="text-[10px] leading-tight text-accent">
-              Duration must be greater than 0
+              Durasi harus lebih dari 0
             </span>
           </div>
         )}

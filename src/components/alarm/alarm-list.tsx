@@ -4,6 +4,12 @@ import { Badge } from '@/components/ui/badge'
 import { AlertTriangle, X, Clock } from 'lucide-react'
 import { useAlarms } from '@/hooks/useAlarms'
 
+const severityStyle: Record<string, { label: string; box: string; icon: string }> = {
+  critical: { label: 'Kritis', box: 'bg-danger/10 border-danger/30', icon: 'text-danger' },
+  warning: { label: 'Peringatan', box: 'bg-warning/10 border-warning/30', icon: 'text-warning' },
+  info: { label: 'Info', box: 'bg-primary/10 border-primary/30', icon: 'text-primary' },
+}
+
 const formatTimeAgo = (dateString: string): string => {
   const date = new Date(dateString)
   const now = new Date()
@@ -32,7 +38,7 @@ export function AlarmList() {
       <Card>
         <CardHeader>
           <CardTitle>Alarm Aktif</CardTitle>
-          <CardDescription>Memuat alarm...</CardDescription>
+          <CardDescription>Memuat alarm…</CardDescription>
         </CardHeader>
       </Card>
     )
@@ -43,7 +49,7 @@ export function AlarmList() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-green-500" />
+            <AlertTriangle className="h-5 w-5 text-success" aria-hidden="true" />
             Alarm Aktif
           </CardTitle>
           <CardDescription>Tidak ada alarm aktif</CardDescription>
@@ -56,7 +62,7 @@ export function AlarmList() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-red-500" />
+          <AlertTriangle className="h-5 w-5 text-danger" aria-hidden="true" />
           Alarm Aktif
           <Badge variant="destructive" className="ml-2">
             {alarms.length}
@@ -66,23 +72,27 @@ export function AlarmList() {
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
-          {alarms.map((alarm) => (
+          {alarms.map((alarm) => {
+            const sev = severityStyle[alarm.severity || 'info'] || severityStyle.info
+            return (
             <div
               key={alarm.id}
-              className="flex items-start justify-between p-3 border rounded-lg bg-red-50 border-red-200"
+              className={`flex items-start justify-between p-3 border rounded-lg ${sev.box}`}
             >
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-1">
-                  <AlertTriangle className="h-4 w-4 text-red-500" />
-                  <span className="font-semibold text-red-900">{alarm.workflow_name}</span>
+                  <AlertTriangle className={`h-4 w-4 ${sev.icon}`} aria-hidden="true" />
+                  <span className="font-semibold text-foreground">{alarm.alarm_title || alarm.workflow_name}</span>
+                  <Badge variant="outline" className="text-[10px]">{sev.label}</Badge>
                 </div>
-                <p className="text-sm text-gray-700 mb-2">{alarm.alarm_message}</p>
-                <div className="flex items-center gap-4 text-xs text-gray-500">
+                <p className="text-sm text-foreground/90 mb-2 break-words">{alarm.alarm_message}</p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  {alarm.alarm_title && <span>Workflow: {alarm.workflow_name}</span>}
                   {alarm.parameter_name && (
                     <span>Parameter: {alarm.parameter_name}</span>
                   )}
                   <span className="flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
+                    <Clock className="h-3 w-3" aria-hidden="true" />
                     {formatTimeAgo(alarm.triggered_at)}
                   </span>
                 </div>
@@ -91,12 +101,14 @@ export function AlarmList() {
                 variant="ghost"
                 size="sm"
                 onClick={() => deleteAlarm(alarm.id)}
-                className="text-red-600 hover:text-red-700 hover:bg-red-100"
+                aria-label={`Hapus alarm ${alarm.workflow_name}`}
+                className="text-danger hover:text-danger hover:bg-danger/10"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </div>
-          ))}
+            )
+          })}
         </div>
       </CardContent>
     </Card>

@@ -13,6 +13,7 @@ import { parameterService } from '@/services/parameterService'
 import { WorkflowNodeEditor } from './workflow-node-editor'
 import { deviceService } from '@/services/deviceService'
 import { splitNestedIFToWorkflows, type NestedIFStructure, invertOperator } from '@/utils/workflowSplitter'
+import { useToast } from '@/contexts/ToastContext'
 
 interface WorkflowFormProps {
   workflow?: Workflow | null
@@ -21,6 +22,7 @@ interface WorkflowFormProps {
 }
 
 export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProps) {
+  const { showToast } = useToast()
   const [formData, setFormData] = useState({
     nama: '',
     description: '',
@@ -259,7 +261,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
 
   const addCondition = () => {
     if (cleanParameters.length === 0) {
-      alert('Tidak ada parameter clean tersedia. Buat parameter formula terlebih dahulu.')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Tidak ada parameter clean tersedia. Buat parameter formula terlebih dahulu.', duration: 6000 })
       return
     }
 
@@ -276,7 +278,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
   // Tambahkan kondisi setelah aksi tertentu (untuk nested IF)
   const addConditionAfterAction = (actionIndex: number) => {
     if (cleanParameters.length === 0) {
-      alert('Tidak ada parameter clean tersedia. Buat parameter formula terlebih dahulu.')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Tidak ada parameter clean tersedia. Buat parameter formula terlebih dahulu.', duration: 6000 })
       return
     }
 
@@ -452,12 +454,12 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
     e.preventDefault()
 
     if (conditions.length === 0) {
-      alert('Silakan tambahkan setidaknya satu kondisi')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Tambahkan setidaknya satu kondisi.', duration: 6000 })
       return
     }
 
     if (actions.length === 0) {
-      alert('Silakan tambahkan setidaknya satu aksi')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Tambahkan setidaknya satu aksi.', duration: 6000 })
       return
     }
 
@@ -467,7 +469,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
     // Jika ada nested IF atau ELSE, split menjadi multiple workflows
     if (nestedStructure && (nestedStructure.levels.length > 1 || nestedStructure.levels.some(level => level.elseActions && level.elseActions.length > 0))) {
       if (devices.length === 0) {
-        alert('Tidak ada device tersedia untuk membuat internal parameter. Silakan buat device terlebih dahulu.')
+        showToast({ type: 'warning', title: 'Periksa input', message: 'Tidak ada device tersedia untuk membuat internal parameter. Silakan buat device terlebih dahulu.', duration: 6000 })
         return
       }
 
@@ -488,7 +490,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
         onSuccess()
       } catch (error) {
         console.error('Failed to create chained workflows:', error)
-        alert('Gagal membuat workflow berantai. Silakan coba lagi.')
+        showToast({ type: 'error', title: 'Gagal', message: 'Gagal membuat workflow berantai. Silakan coba lagi.' })
       }
     } else {
       // Tidak ada nested IF atau ELSE, submit sebagai single workflow
@@ -816,7 +818,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
                       onValueChange={(value) => {
                         if (value === 'TRIGGER_WRITE') {
                           if (presetParameters.length === 0) {
-                            alert('Tidak ada parameter PRESET tersedia. Buat parameter WRITE dengan write_mode=PRESET terlebih dahulu.')
+                            showToast({ type: 'warning', title: 'Periksa input', message: 'Tidak ada parameter PRESET tersedia. Buat parameter WRITE dengan write_mode=PRESET terlebih dahulu.', duration: 6000 })
                             return
                           }
                           replaceAction(index, {
@@ -827,7 +829,7 @@ export function WorkflowForm({ workflow, onCancel, onSuccess }: WorkflowFormProp
 
                         if (value === 'WRITE_WITH_VALUE') {
                           if (dynamicParameters.length === 0 && writeParameters.length === 0) {
-                            alert('Tidak ada parameter WRITE DYNAMIC atau READ_WRITE tersedia. Buat parameter WRITE dengan write_mode=DYNAMIC atau READ_WRITE terlebih dahulu, atau gunakan aksi Alarm.')
+                            showToast({ type: 'warning', title: 'Periksa input', message: 'Tidak ada parameter WRITE DYNAMIC atau READ_WRITE tersedia. Buat parameter WRITE dengan write_mode=DYNAMIC atau READ_WRITE terlebih dahulu, atau gunakan aksi Alarm.', duration: 6000 })
                             return
                           }
                           replaceAction(index, {

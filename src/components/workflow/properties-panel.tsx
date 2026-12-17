@@ -1,5 +1,6 @@
 import type { Node } from 'reactflow'
-import { Activity, Target, GitBranch, Bell, Pencil, Zap, Clock, X } from 'lucide-react'
+import { Activity, Target, GitBranch, Bell, Pencil, Zap, Clock, X, Trash2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
@@ -15,6 +16,7 @@ interface PropertiesPanelProps {
   selectedNode: Node | null
   onNodeChange: (id: string, data: Record<string, unknown>) => void
   onClose: () => void
+  onDelete: (id: string) => void
   parameters?: Parameter[]
   setPoints?: SetPoint[]
   cleanParameters?: Parameter[]
@@ -26,6 +28,7 @@ export function PropertiesPanel({
   selectedNode,
   onNodeChange,
   onClose,
+  onDelete,
   parameters = [],
   setPoints = [],
   cleanParameters = [],
@@ -36,14 +39,14 @@ export function PropertiesPanel({
     return (
       <aside className="flex h-full w-[320px] flex-shrink-0 flex-col border-l border-border bg-card">
         <div className="border-b border-border px-4 py-4">
-          <h2 className="text-sm font-semibold text-foreground">Properties</h2>
+          <h2 className="text-sm font-semibold text-foreground">Properti</h2>
         </div>
         <div className="flex flex-1 flex-col items-center justify-center px-6">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary">
             <Activity className="h-5 w-5 text-muted-foreground" />
           </div>
           <p className="mt-3 text-center text-sm text-muted-foreground">
-            Select a node on the canvas to view and edit its properties.
+            Pilih node di kanvas untuk melihat dan mengubah isinya. Tambah node dengan klik atau seret dari panel kiri.
           </p>
         </div>
       </aside>
@@ -62,13 +65,13 @@ export function PropertiesPanel({
     onNodeChange(selectedNode.id, {
       ...data,
       triggerType: val,
-      label: val === 'start' ? 'Start' : val === 'parameter-changed' ? 'Parameter Changed' : 'Set-Point Changed',
+      label: val === 'start' ? 'Mulai' : val === 'parameter-changed' ? 'Parameter Berubah' : 'Set-Point Berubah',
       description:
         val === 'start'
-          ? 'Runs continuously after workflow is loaded'
+          ? 'Berjalan terus selama workflow aktif'
           : val === 'parameter-changed'
-          ? 'Fires when a parameter value changes'
-          : 'Fires when a set-point is modified',
+          ? 'Jalan saat nilai parameter berubah'
+          : 'Jalan saat set-point diubah',
       parameter: isStartTrigger ? undefined : '',
       setpoint: isStartTrigger ? undefined : '',
       source_id: isStartTrigger ? 0 : undefined,
@@ -99,18 +102,18 @@ export function PropertiesPanel({
       actionType: val,
       label:
         val === 'alarm-notification'
-          ? 'Alarm Notification'
+          ? 'Notifikasi Alarm'
           : val === 'write-dynamic'
-            ? 'Write Dynamic Value'
-            : 'Trigger Preset',
+            ? 'Tulis Nilai'
+            : 'Jalankan Preset',
       description:
         val === 'alarm-notification'
-          ? 'Send an alarm notification'
+          ? 'Kirim notifikasi alarm'
           : val === 'write-dynamic'
-            ? 'Write a value to a target parameter'
-            : 'Execute a predefined preset action',
+            ? 'Tulis nilai ke parameter atau set-point'
+            : 'Jalankan aksi preset yang sudah ada',
       alarmTitle: '',
-      alarmSeverity: undefined,
+      alarmSeverity: 'info',
       alarmMessage: '',
       targetParameter: '',
       targetType: 'parameter',
@@ -158,30 +161,30 @@ export function PropertiesPanel({
         ) : (
           <Target className="h-4 w-4" />
         ),
-      label: 'Trigger Node',
+      label: 'Pemicu',
     },
     condition: {
       color: 'hsl(38 92% 50%)',
       icon: <GitBranch className="h-4 w-4" />,
-      label: 'IF Condition',
+      label: 'Kondisi',
     },
     // Match Timer node color
     timer: {
       color: 'hsl(270 80% 60%)',
       icon: <Clock className="h-4 w-4" />,
-      label: 'Timer Node',
+      label: 'Timer',
     },
     action: {
       color: actionColors[(data.actionType as string) || 'alarm-notification'],
       icon: actionIcons[(data.actionType as string) || 'alarm-notification'],
       label:
         (data.actionType as string) === 'alarm-notification'
-          ? 'Alarm Notification'
+          ? 'Notifikasi Alarm'
           : (data.actionType as string) === 'write-dynamic'
-            ? 'Write Dynamic Value'
+            ? 'Tulis Nilai'
             : (data.actionType as string) === 'trigger-preset'
-              ? 'Trigger Preset'
-              : 'Action Node',
+              ? 'Jalankan Preset'
+              : 'Aksi',
     },
   }
 
@@ -211,13 +214,13 @@ export function PropertiesPanel({
         <button
           onClick={onClose}
           className="rounded p-1 text-white/80 transition-colors hover:bg-white/10 hover:text-white"
-          aria-label="Close properties panel"
+          aria-label="Tutup panel properti"
         >
-          <X className="h-4 w-4" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 py-4">
+      <div key={selectedNode.id} className="flex-1 overflow-y-auto px-4 py-4">
         <div className="space-y-4">
           {/* Common fields */}
           <div className="space-y-2">
@@ -234,7 +237,7 @@ export function PropertiesPanel({
 
           <div className="space-y-2">
             <Label htmlFor="node-description" className="text-xs text-muted-foreground">
-              Description
+              Deskripsi
             </Label>
             <Input
               id="node-description"
@@ -250,21 +253,21 @@ export function PropertiesPanel({
           {nodeType === 'trigger' && (
             <>
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Trigger Type</Label>
+                <Label htmlFor="wf-field-1" className="text-xs text-muted-foreground">Jenis Pemicu</Label>
                 <Select value={triggerType} onValueChange={handleTriggerTypeChange}>
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-1" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="start">Start</SelectItem>
-                    <SelectItem value="parameter-changed">Parameter Changed</SelectItem>
-                    <SelectItem value="setpoint-changed">Set-Point Changed</SelectItem>
+                    <SelectItem value="start">Mulai</SelectItem>
+                    <SelectItem value="parameter-changed">Parameter Berubah</SelectItem>
+                    <SelectItem value="setpoint-changed">Set-Point Berubah</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               {!isStartTrigger && (
                 <div className="space-y-2">
-                  <Label className="text-xs text-muted-foreground">
+                  <Label htmlFor="wf-field-2" className="text-xs text-muted-foreground">
                     {isParameterTrigger ? 'Parameter' : 'Set-Point'}
                   </Label>
                   <Select
@@ -286,12 +289,17 @@ export function PropertiesPanel({
                       })
                     }}
                   >
-                    <SelectTrigger className="border-border bg-secondary text-foreground">
+                    <SelectTrigger id="wf-field-2" className="border-border bg-secondary text-foreground">
                       <SelectValue
-                        placeholder={`Select ${isParameterTrigger ? 'parameter' : 'set-point'}...`}
+                        placeholder={`Pilih ${isParameterTrigger ? 'parameter' : 'set-point'}...`}
                       />
                     </SelectTrigger>
                     <SelectContent>
+                      {(isParameterTrigger ? cleanParameters : setPoints).length === 0 && (
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                          Belum ada {isParameterTrigger ? 'parameter' : 'set-point'}
+                        </div>
+                      )}
                       {(isParameterTrigger ? cleanParameters : setPoints).map((item) => (
                         <SelectItem key={item.id} value={String(item.id)}>
                           {isParameterTrigger
@@ -302,6 +310,13 @@ export function PropertiesPanel({
                       ))}
                     </SelectContent>
                   </Select>
+                  {(isParameterTrigger ? cleanParameters : setPoints).length === 0 && (
+                    <p className="rounded-md border border-warning/40 bg-warning/10 p-2 text-xs text-foreground">
+                      {isParameterTrigger
+                        ? 'Belum ada parameter. Buat dulu lewat menu Read Parameter (Koneksi → Uji → Pemetaan → Simpan Parameter), lalu kembali ke sini.'
+                        : 'Belum ada set-point. Buat dulu lewat menu Set-Point, lalu kembali ke sini.'}
+                    </p>
+                  )}
                 </div>
               )}
             </>
@@ -312,7 +327,7 @@ export function PropertiesPanel({
             <>
               {/* Condition Type */}
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Condition Type</Label>
+                <Label htmlFor="wf-field-3" className="text-xs text-muted-foreground">Jenis Kondisi</Label>
                 <Select
                   value={(data.conditionType as string) || 'comparison'}
                   onValueChange={(val) => {
@@ -337,13 +352,13 @@ export function PropertiesPanel({
                     }
                   }}
                 >
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-3" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="comparison">Parameter Comparison</SelectItem>
-                    <SelectItem value="time_window">Time Window</SelectItem>
-                    <SelectItem value="parameter_status">Parameter Status</SelectItem>
+                    <SelectItem value="comparison">Perbandingan Nilai</SelectItem>
+                    <SelectItem value="time_window">Rentang Waktu</SelectItem>
+                    <SelectItem value="parameter_status">Status Parameter</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -353,7 +368,7 @@ export function PropertiesPanel({
                   {/* Time Window Configuration */}
                   <div className="space-y-2">
                     <Label htmlFor="start-time" className="text-xs text-muted-foreground">
-                      Start Time (HH:MM)
+                      Jam Mulai (JJ:MM)
                     </Label>
                     <Input
                       id="start-time"
@@ -370,7 +385,7 @@ export function PropertiesPanel({
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="end-time" className="text-xs text-muted-foreground">
-                      End Time (HH:MM)
+                      Jam Selesai (JJ:MM)
                     </Label>
                     <Input
                       id="end-time"
@@ -386,7 +401,7 @@ export function PropertiesPanel({
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Days (Optional)</Label>
+                    <p className="text-xs text-muted-foreground">Hari (opsional)</p>
                     <div className="space-y-2">
                       {['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => (
                         <div key={day} className="flex items-center space-x-2">
@@ -407,20 +422,20 @@ export function PropertiesPanel({
                             className="h-4 w-4 rounded border-border"
                           />
                           <Label htmlFor={`day-${day}`} className="text-xs text-foreground capitalize">
-                            {day}
+                            {({ mon: 'Sen', tue: 'Sel', wed: 'Rab', thu: 'Kam', fri: 'Jum', sat: 'Sab', sun: 'Min' } as Record<string, string>)[day]}
                           </Label>
                         </div>
                       ))}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      Leave empty to allow all days
+                      Kosongkan untuk semua hari
                     </p>
                   </div>
                 </>
               ) : (data.conditionType as string) === 'parameter_status' ? (
                 <>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Parameter</Label>
+                    <Label htmlFor="wf-field-4" className="text-xs text-muted-foreground">Parameter</Label>
                     <Select
                       value={String((data.statusSourceId as number | undefined) || '')}
                       onValueChange={(val) => {
@@ -431,12 +446,12 @@ export function PropertiesPanel({
                         })
                       }}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
-                        <SelectValue placeholder="Select parameter..." />
+                      <SelectTrigger id="wf-field-4" className="border-border bg-secondary text-foreground">
+                        <SelectValue placeholder="Pilih parameter..." />
                       </SelectTrigger>
                       <SelectContent>
                         {cleanParameters.length === 0 ? (
-                          <div className="px-2 py-1.5 text-sm text-muted-foreground">No parameters available</div>
+                          <div className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada parameter</div>
                         ) : (
                           cleanParameters.map((p) => (
                             <SelectItem key={p.id} value={String(p.id)}>
@@ -448,12 +463,12 @@ export function PropertiesPanel({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Status</Label>
+                    <Label htmlFor="wf-field-5" className="text-xs text-muted-foreground">Status</Label>
                     <Select
                       value={(data.statusValue as string) || 'offline'}
                       onValueChange={(val) => handleChange('statusValue', val)}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
+                      <SelectTrigger id="wf-field-5" className="border-border bg-secondary text-foreground">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -467,9 +482,9 @@ export function PropertiesPanel({
                 <>
                   {/* Left Source Type */}
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Left Source Type</Label>
+                    <Label htmlFor="wf-field-6" className="text-xs text-muted-foreground">Sumber Nilai Kiri</Label>
                     <Select value={leftSourceType} onValueChange={handleLeftSourceTypeChange}>
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
+                      <SelectTrigger id="wf-field-6" className="border-border bg-secondary text-foreground">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -481,7 +496,7 @@ export function PropertiesPanel({
 
               {/* Left Value dropdown */}
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">
+                <Label htmlFor="wf-field-7" className="text-xs text-muted-foreground">
                   {leftSourceType === 'parameter' ? 'Parameter' : 'Set-Point'}
                 </Label>
                 <Select
@@ -500,13 +515,13 @@ export function PropertiesPanel({
                     })
                   }}
                 >
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
-                    <SelectValue placeholder={`Select ${leftSourceType}...`} />
+                  <SelectTrigger id="wf-field-7" className="border-border bg-secondary text-foreground">
+                    <SelectValue placeholder={`Pilih ${leftSourceType === 'parameter' ? 'parameter' : 'set-point'}...`} />
                   </SelectTrigger>
                   <SelectContent>
                     {leftItems.length === 0 ? (
                       <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                        No {leftSourceType}s available
+                        Belum ada {leftSourceType === 'parameter' ? 'parameter' : 'set-point'}
                       </div>
                     ) : (
                       leftItems.map((item) => (
@@ -523,12 +538,12 @@ export function PropertiesPanel({
 
               {/* Operator */}
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Operator</Label>
+                <Label htmlFor="wf-field-8" className="text-xs text-muted-foreground">Operator</Label>
                 <Select
                   value={(data.operator as string) || '>'}
                   onValueChange={(val) => handleChange('operator', val)}
                 >
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-8" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -543,13 +558,13 @@ export function PropertiesPanel({
 
               {/* Right Value Type */}
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Right Value Type</Label>
+                <Label htmlFor="wf-field-9" className="text-xs text-muted-foreground">Jenis Nilai Kanan</Label>
                 <Select value={rightValueType} onValueChange={handleRightValueTypeChange}>
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-9" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="static">Static Value</SelectItem>
+                    <SelectItem value="static">Nilai Tetap</SelectItem>
                     <SelectItem value="setpoint">Set-Point</SelectItem>
                   </SelectContent>
                 </Select>
@@ -557,15 +572,16 @@ export function PropertiesPanel({
 
               {/* Right Value */}
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">
-                  {rightValueType === 'static' ? 'Value' : 'Set-Point'}
+                <Label htmlFor="wf-field-10" className="text-xs text-muted-foreground">
+                  {rightValueType === 'static' ? 'Nilai' : 'Set-Point'}
                 </Label>
                 {rightValueType === 'static' ? (
                   <Input
+                    id="wf-field-10"
                     type="number"
                     value={(data.rightValue as string) || ''}
                     onChange={(e) => handleChange('rightValue', e.target.value)}
-                    placeholder="Enter value..."
+                    placeholder="Masukkan nilai..."
                     className="border-border bg-secondary text-foreground"
                   />
                 ) : (
@@ -581,12 +597,12 @@ export function PropertiesPanel({
                       })
                     }}
                   >
-                    <SelectTrigger className="border-border bg-secondary text-foreground">
-                      <SelectValue placeholder="Select set-point..." />
+                    <SelectTrigger id="wf-field-10" className="border-border bg-secondary text-foreground">
+                      <SelectValue placeholder="Pilih set-point..." />
                     </SelectTrigger>
                     <SelectContent>
                       {rightItems.length === 0 ? (
-                        <div className="px-2 py-1.5 text-sm text-muted-foreground">No set-points available</div>
+                        <div className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada set-point</div>
                       ) : (
                         rightItems.map((item) => (
                           <SelectItem key={item.id} value={String(item.id)}>
@@ -607,18 +623,18 @@ export function PropertiesPanel({
           {nodeType === 'action' && (
             <>
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Action Type</Label>
+                <Label htmlFor="wf-field-11" className="text-xs text-muted-foreground">Jenis Aksi</Label>
                 <Select
                   value={(data.actionType as string) || 'alarm-notification'}
                   onValueChange={handleActionTypeChange}
                 >
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-11" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="alarm-notification">Alarm Notification</SelectItem>
-                    <SelectItem value="write-dynamic">Write Dynamic Value</SelectItem>
-                    <SelectItem value="trigger-preset">Trigger Preset</SelectItem>
+                    <SelectItem value="alarm-notification">Notifikasi Alarm</SelectItem>
+                    <SelectItem value="write-dynamic">Tulis Nilai</SelectItem>
+                    <SelectItem value="trigger-preset">Jalankan Preset</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -630,41 +646,41 @@ export function PropertiesPanel({
                 <>
                   <div className="space-y-2">
                     <Label htmlFor="alarm-title" className="text-xs text-muted-foreground">
-                      Alarm Title
+                      Judul Alarm
                     </Label>
                     <Input
                       id="alarm-title"
                       value={(data.alarmTitle as string) || ''}
                       onChange={(e) => handleChange('alarmTitle', e.target.value)}
-                      placeholder="Enter alarm title..."
+                      placeholder="Contoh: Suhu tangki terlalu tinggi"
                       className="border-border bg-secondary text-foreground"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Severity</Label>
+                    <Label htmlFor="wf-field-12" className="text-xs text-muted-foreground">Tingkat Keparahan</Label>
                     <Select
                       value={(data.alarmSeverity as string) || ''}
                       onValueChange={(val) => handleChange('alarmSeverity', val)}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
-                        <SelectValue placeholder="Select severity..." />
+                      <SelectTrigger id="wf-field-12" className="border-border bg-secondary text-foreground">
+                        <SelectValue placeholder="Pilih tingkat..." />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="info">Info</SelectItem>
-                        <SelectItem value="warning">Warning</SelectItem>
-                        <SelectItem value="critical">Critical</SelectItem>
+                        <SelectItem value="warning">Peringatan</SelectItem>
+                        <SelectItem value="critical">Kritis</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="alarm-message" className="text-xs text-muted-foreground">
-                      Message
+                      Pesan
                     </Label>
                     <Textarea
                       id="alarm-message"
                       value={(data.alarmMessage as string) || ''}
                       onChange={(e) => handleChange('alarmMessage', e.target.value)}
-                      placeholder="Enter alarm message..."
+                      placeholder="Pesan yang tampil di notifikasi..."
                       rows={3}
                       className="border-border bg-secondary text-foreground"
                     />
@@ -676,7 +692,7 @@ export function PropertiesPanel({
               {(data.actionType as string) === 'write-dynamic' && (
                 <>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Target Type</Label>
+                    <Label htmlFor="wf-field-13" className="text-xs text-muted-foreground">Jenis Target</Label>
                     <Select
                       value={actionTargetType}
                       onValueChange={(val) => {
@@ -690,7 +706,7 @@ export function PropertiesPanel({
                         })
                       }}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
+                      <SelectTrigger id="wf-field-13" className="border-border bg-secondary text-foreground">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -701,8 +717,8 @@ export function PropertiesPanel({
                   </div>
 
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">
-                      {actionTargetType === 'setpoint' ? 'Target Set-Point' : 'Target Parameter'}
+                    <Label htmlFor="wf-field-14" className="text-xs text-muted-foreground">
+                      {actionTargetType === 'setpoint' ? 'Set-Point Tujuan' : 'Parameter Tujuan'}
                     </Label>
                     <Select
                       value={String(
@@ -729,15 +745,15 @@ export function PropertiesPanel({
                         }
                       }}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
-                        <SelectValue placeholder="Select target..." />
+                      <SelectTrigger id="wf-field-14" className="border-border bg-secondary text-foreground">
+                        <SelectValue placeholder="Pilih tujuan..." />
                       </SelectTrigger>
                       <SelectContent>
                         {(actionTargetType === 'setpoint' ? setPoints.length : writeParameters.length) === 0 ? (
                           <div className="px-2 py-1.5 text-sm text-muted-foreground">
                             {actionTargetType === 'setpoint'
-                              ? 'No set-points available'
-                              : 'No write parameters available'}
+                              ? 'Belum ada set-point'
+                              : 'Belum ada parameter yang bisa ditulis'}
                           </div>
                         ) : (
                           actionTargetType === 'setpoint'
@@ -756,16 +772,16 @@ export function PropertiesPanel({
                     </Select>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Value Source</Label>
+                    <Label htmlFor="wf-field-15" className="text-xs text-muted-foreground">Sumber Nilai</Label>
                     <Select
                       value={(data.valueSource as string) || ''}
                       onValueChange={handleValueSourceChange}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
-                        <SelectValue placeholder="Select source..." />
+                      <SelectTrigger id="wf-field-15" className="border-border bg-secondary text-foreground">
+                        <SelectValue placeholder="Pilih sumber..." />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="static">Static Value</SelectItem>
+                        <SelectItem value="static">Nilai Tetap</SelectItem>
                         <SelectItem value="setpoint">Set-Point</SelectItem>
                       </SelectContent>
                     </Select>
@@ -773,7 +789,7 @@ export function PropertiesPanel({
                   {(data.valueSource as string) === 'static' && (
                     <div className="space-y-2">
                       <Label htmlFor="static-value" className="text-xs text-muted-foreground">
-                        Static Value
+                        Nilai Tetap
                       </Label>
                       <Input
                         id="static-value"
@@ -787,7 +803,7 @@ export function PropertiesPanel({
                   )}
                   {(data.valueSource as string) === 'setpoint' && (
                     <div className="space-y-2">
-                      <Label className="text-xs text-muted-foreground">Set-Point</Label>
+                      <Label htmlFor="wf-field-16" className="text-xs text-muted-foreground">Set-Point</Label>
                       <Select
                         value={String((data.sourceSetpoint as string) || '')}
                         onValueChange={(val) => {
@@ -800,7 +816,7 @@ export function PropertiesPanel({
                           })
                         }}
                       >
-                        <SelectTrigger className="border-border bg-secondary text-foreground">
+                        <SelectTrigger id="wf-field-16" className="border-border bg-secondary text-foreground">
                           <SelectValue placeholder="Select set-point..." />
                         </SelectTrigger>
                         <SelectContent>
@@ -824,7 +840,7 @@ export function PropertiesPanel({
               {(data.actionType as string) === 'trigger-preset' && (
                 <>
                   <div className="space-y-2">
-                    <Label className="text-xs text-muted-foreground">Preset Parameter</Label>
+                    <Label htmlFor="wf-field-17" className="text-xs text-muted-foreground">Parameter Preset</Label>
                     <Select
                       value={String((data.presetName as string) || '')}
                       onValueChange={(val) => {
@@ -837,12 +853,12 @@ export function PropertiesPanel({
                         })
                       }}
                     >
-                      <SelectTrigger className="border-border bg-secondary text-foreground">
-                        <SelectValue placeholder="Select preset..." />
+                      <SelectTrigger id="wf-field-17" className="border-border bg-secondary text-foreground">
+                        <SelectValue placeholder="Pilih preset..." />
                       </SelectTrigger>
                       <SelectContent>
                         {presetParameters.length === 0 ? (
-                          <div className="px-2 py-1.5 text-sm text-muted-foreground">No preset parameters available</div>
+                          <div className="px-2 py-1.5 text-sm text-muted-foreground">Belum ada parameter preset</div>
                         ) : (
                           presetParameters.map((p) => (
                             <SelectItem key={p.id} value={String(p.id)}>
@@ -899,10 +915,11 @@ export function PropertiesPanel({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <Label className="text-xs text-foreground">Jalankan action di atas lagi</Label>
+                  <Label htmlFor="retry-rerun" className="text-xs text-foreground">Jalankan action di atas lagi</Label>
                   <p className="text-[11px] text-muted-foreground">Sebelum tiap percobaan ulang</p>
                 </div>
                 <Switch
+                  id="retry-rerun"
                   checked={Boolean(data.retry_rerun_previous)}
                   onCheckedChange={(val) => handleChange('retry_rerun_previous', val)}
                 />
@@ -914,7 +931,7 @@ export function PropertiesPanel({
             <>
               <div className="space-y-2">
                 <Label htmlFor="timer-duration" className="text-xs text-muted-foreground">
-                  Duration
+                  Durasi
                 </Label>
                 <Input
                   id="timer-duration"
@@ -922,23 +939,23 @@ export function PropertiesPanel({
                   min="1"
                   value={(data.duration as number) || 0}
                   onChange={(e) => handleChange('duration', parseInt(e.target.value) || 0)}
-                  placeholder="Enter duration..."
+                  placeholder="Masukkan durasi..."
                   className="border-border bg-secondary text-foreground"
                 />
               </div>
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Unit</Label>
+                <Label htmlFor="wf-field-18" className="text-xs text-muted-foreground">Satuan</Label>
                 <Select
                   value={(data.unit as string) || 'seconds'}
                   onValueChange={(val) => handleChange('unit', val)}
                 >
-                  <SelectTrigger className="border-border bg-secondary text-foreground">
+                  <SelectTrigger id="wf-field-18" className="border-border bg-secondary text-foreground">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="seconds">Seconds</SelectItem>
-                    <SelectItem value="minutes">Minutes</SelectItem>
-                    <SelectItem value="hours">Hours</SelectItem>
+                    <SelectItem value="seconds">Detik</SelectItem>
+                    <SelectItem value="minutes">Menit</SelectItem>
+                    <SelectItem value="hours">Jam</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -950,14 +967,26 @@ export function PropertiesPanel({
           {/* Enable/Disable */}
           <div className="flex items-center justify-between">
             <div>
-              <Label className="text-sm text-foreground">Enabled</Label>
-              <p className="text-xs text-muted-foreground">Node active in workflow</p>
+              <Label htmlFor="node-enabled" className="text-sm text-foreground">Aktif</Label>
+              <p className="text-xs text-muted-foreground">Node dijalankan di workflow</p>
             </div>
             <Switch
+              id="node-enabled"
               checked={(data.enabled as boolean) ?? true}
               onCheckedChange={(val) => handleChange('enabled', val)}
             />
           </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => onDelete(selectedNode.id)}
+            className="w-full gap-2 border-danger/40 text-danger hover:bg-danger/10 hover:text-danger"
+          >
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Hapus node
+          </Button>
+          <p className="text-center text-[11px] text-muted-foreground">Atau tekan Delete / Backspace di kanvas</p>
         </div>
       </div>
     </aside>

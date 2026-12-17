@@ -205,7 +205,9 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
         if (message.type === 'alarm' && message.data) {
           const alarmData = message.data
           const workflowName = alarmData.workflow_name || 'Unknown Workflow'
-          const alarmMessage = alarmData.message || 'Alarm triggered'
+          const alarmMessage = alarmData.message || 'Alarm aktif'
+          const alarmTitle = alarmData.title || workflowName
+          const severity = alarmData.severity || 'info'
 
           console.log('[WebSocket] Processing alarm:', { workflowName, alarmMessage })
 
@@ -214,10 +216,11 @@ export const useWebSocket = (options: UseWebSocketOptions = {}) => {
             // duration: 0 means notification stays until manually closed
             try {
               showToast({
-                title: `Alarm: ${workflowName}`,
-                message: alarmMessage,
-                type: 'warning',
+                title: alarmTitle,
+                message: alarmTitle === workflowName ? alarmMessage : `${alarmMessage}\n(${workflowName})`,
+                type: severity === 'critical' ? 'error' : severity === 'warning' ? 'warning' : 'info',
                 duration: 0, // Stay until user closes manually
+                key: `alarm-${alarmData.workflow_id}`,
               })
               console.log('[WebSocket] Toast notification shown')
             } catch (toastError) {

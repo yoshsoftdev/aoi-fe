@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { writeLogService, WriteLog } from '@/services/writeLogService'
 import { FileText, CheckCircle2, XCircle, RefreshCw, Search } from 'lucide-react'
 import { formatNumber } from '@/utils/formatters'
+import { EmptyState } from '@/components/ui/empty-state'
 
 const formatDateTime = (dateString: string): string => {
   const date = new Date(dateString)
@@ -81,30 +82,16 @@ export function WriteLogList() {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Write Log
-            </CardTitle>
-            <CardDescription>Riwayat semua write action ke parameter</CardDescription>
-          </div>
-          <Button variant="outline" size="sm" onClick={fetchLogs}>
-            <RefreshCw className="h-4 w-4 mr-2" />
-            Refresh
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent>
+      <CardContent className="pt-6">
         <div className="space-y-4">
           {/* Search and Filters */}
-          <div className="flex gap-4 items-end">
+          <div className="flex flex-col sm:flex-row gap-4 sm:items-end">
             <div className="flex-1">
-              <label className="text-sm font-medium mb-1 block">Cari Log</label>
+              <label htmlFor="wl-search" className="text-sm font-medium mb-1 block">Cari Log</label>
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <Search aria-hidden="true" className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
+                  id="wl-search"
                   type="text"
                   placeholder="Cari berdasarkan parameter, device, message, error..."
                   value={searchQuery}
@@ -113,9 +100,10 @@ export function WriteLogList() {
                 />
               </div>
             </div>
-            <div className="w-32">
-              <label className="text-sm font-medium mb-1 block">Limit</label>
+            <div className="sm:w-32">
+              <label htmlFor="wl-limit" className="text-sm font-medium mb-1 block">Limit</label>
               <Input
+                id="wl-limit"
                 type="number"
                 value={limit}
                 onChange={(e) => setLimit(parseInt(e.target.value) || 100)}
@@ -123,9 +111,10 @@ export function WriteLogList() {
                 max={1000}
               />
             </div>
-            <div className="w-40">
-              <label className="text-sm font-medium mb-1 block">Status</label>
+            <div className="sm:w-40">
+              <label htmlFor="wl-status" className="text-sm font-medium mb-1 block">Status</label>
               <select
+                id="wl-status"
                 value={filterSuccess}
                 onChange={(e) => setFilterSuccess(e.target.value)}
                 className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -135,15 +124,19 @@ export function WriteLogList() {
                 <option value="error">Gagal</option>
               </select>
             </div>
+            <Button variant="outline" onClick={fetchLogs} className="sm:ml-auto">
+              <RefreshCw className="h-4 w-4 mr-2" aria-hidden="true" />
+              Muat ulang
+            </Button>
           </div>
 
           {/* Table */}
           {filteredLogs.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              {searchQuery || filterSuccess !== 'all'
-                ? 'Tidak ada log yang sesuai dengan filter'
-                : 'Tidak ada log yang ditemukan'}
-            </div>
+            <EmptyState
+              plain
+              icon={FileText}
+              title={searchQuery || filterSuccess !== 'all' ? 'Tidak ada log yang sesuai dengan filter' : 'Belum ada write log'}
+            />
           ) : (
             <div className="rounded-lg border border-border overflow-hidden">
               <div className="overflow-x-auto">
@@ -199,7 +192,7 @@ export function WriteLogList() {
                               {log.error}
                             </div>
                           ) : log.message ? (
-                            <div className="text-sm text-gray-700 max-w-xs truncate" title={log.message}>
+                            <div className="text-sm text-muted-foreground max-w-xs truncate" title={log.message}>
                               {log.message}
                             </div>
                           ) : (

@@ -17,6 +17,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useAuth } from '@/contexts/AuthContext'
 import { ParameterChartDialog } from './parameter-chart-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 
 interface DashboardViewProps {
   savedData: SavedDashboardData[]
@@ -226,21 +227,12 @@ export function DashboardView({ savedData, onParameterUpdate }: DashboardViewPro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">Dashboard</h2>
-        <p className="text-sm text-muted-foreground mt-1">Pantau nilai data yang telah dipetakan</p>
-      </div>
-
       {savedData.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center justify-center p-12 text-center">
-            <Database className="h-12 w-12 text-muted-foreground mb-4" />
-            <p className="font-medium text-foreground">Belum ada data tersimpan</p>
-            <p className="text-sm text-muted-foreground mt-2">
-              Selesaikan alur Communication Tester dan simpan data yang telah dipetakan untuk melihatnya di sini
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={Database}
+          title="Belum ada data tersimpan"
+          description="Selesaikan alur Read Parameter dan simpan data yang telah dipetakan untuk melihatnya di sini."
+        />
       ) : (
         <>
           <div className="grid gap-4 md:grid-cols-3">

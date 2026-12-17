@@ -73,8 +73,8 @@ export function AdminLoginDialog({ open, onOpenChange }: AdminLoginDialogProps) 
                 className={error ? 'border-destructive' : ''}
               />
               {error && (
-                <div className="flex items-center gap-2 text-sm text-destructive">
-                  <AlertCircle className="h-4 w-4" />
+                <div role="alert" className="flex items-center gap-2 text-sm text-destructive">
+                  <AlertCircle className="h-4 w-4" aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}

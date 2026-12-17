@@ -14,6 +14,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { useToast } from '@/contexts/ToastContext'
 
 interface ReadWriteParameterFormProps {
   mode?: 'create' | 'edit'
@@ -32,6 +33,7 @@ export default function ReadWriteParameterForm({
   onCancel, 
   onSuccess 
 }: ReadWriteParameterFormProps = {}) {
+  const { showToast } = useToast()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const queryClient = useQueryClient()
@@ -109,7 +111,7 @@ export default function ReadWriteParameterForm({
   // Test connection step
   const handleTestConnect = async () => {
     if (!formData.device_id) {
-      alert('Please select a device first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Pilih device terlebih dahulu.', duration: 6000 })
       return
     }
 
@@ -118,7 +120,7 @@ export default function ReadWriteParameterForm({
     try {
       const device = devices?.find(d => d.id === formData.device_id)
       if (!device) {
-        throw new Error('Device not found')
+        throw new Error('Device tidak ditemukan')
       }
 
       // Use device type (modbus_rtu or modbus_tcp)
@@ -151,18 +153,18 @@ export default function ReadWriteParameterForm({
       if (result.connected) {
         setTestSteps(prev => ({
           ...prev,
-          connect: { status: 'success', message: result.message || 'Connection successful' },
+          connect: { status: 'success', message: result.message || 'Koneksi berhasil' },
         }))
       } else {
         setTestSteps(prev => ({
           ...prev,
-          connect: { status: 'error', message: result.message || 'Connection failed' },
+          connect: { status: 'error', message: result.message || 'Koneksi gagal. Periksa device lalu coba lagi.' },
         }))
       }
     } catch (error: any) {
       setTestSteps(prev => ({
         ...prev,
-        connect: { status: 'error', message: error.response?.data?.error || error.message || 'Connection test failed' },
+        connect: { status: 'error', message: error.response?.data?.error || error.message || 'Uji koneksi gagal. Periksa device lalu coba lagi.' },
       }))
     }
   }
@@ -170,7 +172,7 @@ export default function ReadWriteParameterForm({
   // Test read step
   const handleTestRead = async () => {
     if (testSteps.connect.status !== 'success') {
-      alert('Please test connection first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Uji koneksi terlebih dahulu.', duration: 6000 })
       return
     }
 
@@ -179,7 +181,7 @@ export default function ReadWriteParameterForm({
     try {
       const device = devices?.find(d => d.id === formData.device_id)
       if (!device) {
-        throw new Error('Device not found')
+        throw new Error('Device tidak ditemukan')
       }
 
       // Use device type (modbus_rtu or modbus_tcp)
@@ -233,13 +235,13 @@ export default function ReadWriteParameterForm({
       } else {
         setTestSteps(prev => ({
           ...prev,
-          read: { status: 'error', message: result.message || 'Read failed' },
+          read: { status: 'error', message: result.message || 'Baca gagal. Periksa alamat register.' },
         }))
       }
     } catch (error: any) {
       setTestSteps(prev => ({
         ...prev,
-        read: { status: 'error', message: error.response?.data?.error || error.message || 'Read test failed' },
+        read: { status: 'error', message: error.response?.data?.error || error.message || 'Uji baca gagal. Periksa alamat register.' },
       }))
     }
   }
@@ -247,16 +249,16 @@ export default function ReadWriteParameterForm({
   // Test write step (using user input value)
   const handleTestWrite = async () => {
     if (testSteps.read.status !== 'success') {
-      alert('Please test read first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Uji read terlebih dahulu.', duration: 6000 })
       return
     }
     if (!writeValue.trim()) {
-      alert('Please enter write value first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Isi nilai write terlebih dahulu.', duration: 6000 })
       return
     }
     const parsedWriteValue = parseFloat(writeValue)
     if (Number.isNaN(parsedWriteValue)) {
-      alert('Write value must be a valid number')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Nilai write harus berupa angka.', duration: 6000 })
       return
     }
 
@@ -265,7 +267,7 @@ export default function ReadWriteParameterForm({
     try {
       const device = devices?.find(d => d.id === formData.device_id)
       if (!device) {
-        throw new Error('Device not found')
+        throw new Error('Device tidak ditemukan')
       }
 
       // Use device type (modbus_rtu or modbus_tcp)
@@ -292,18 +294,18 @@ export default function ReadWriteParameterForm({
       if (result.success) {
         setTestSteps(prev => ({
           ...prev,
-          write: { status: 'success', message: result.message || 'Write successful' },
+          write: { status: 'success', message: result.message || 'Tulis berhasil' },
         }))
       } else {
         setTestSteps(prev => ({
           ...prev,
-          write: { status: 'error', message: result.error || result.message || 'Write failed' },
+          write: { status: 'error', message: result.error || result.message || 'Tulis gagal. Periksa nilai dan izin register.' },
         }))
       }
     } catch (error: any) {
       setTestSteps(prev => ({
         ...prev,
-        write: { status: 'error', message: error.response?.data?.error || error.message || 'Write test failed' },
+        write: { status: 'error', message: error.response?.data?.error || error.message || 'Uji tulis gagal. Periksa nilai dan izin register.' },
       }))
     }
   }
@@ -374,11 +376,11 @@ export default function ReadWriteParameterForm({
           navigate('/parameters')
         }
       } catch (error: any) {
-        alert(`Failed to create config: ${error.response?.data?.error || error.message}`)
+        showToast({ type: 'error', title: 'Gagal', message: `Gagal membuat konfigurasi: ${error.response?.data?.error || error.message}` })
       }
     },
     onError: (error: any) => {
-      alert(`Failed to create parameter: ${error.response?.data?.error || error.message}`)
+      showToast({ type: 'error', title: 'Gagal', message: `Gagal membuat parameter: ${error.response?.data?.error || error.message}` })
     },
   })
 
@@ -387,25 +389,25 @@ export default function ReadWriteParameterForm({
 
     // Validate all test steps passed
     if (testSteps.connect.status !== 'success') {
-      alert('Please test connection first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Uji koneksi terlebih dahulu.', duration: 6000 })
       return
     }
     if (testSteps.read.status !== 'success') {
-      alert('Please test read first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Uji read terlebih dahulu.', duration: 6000 })
       return
     }
     if (testSteps.write.status !== 'success') {
-      alert('Please test write first')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Uji write terlebih dahulu.', duration: 6000 })
       return
     }
 
     if (!formData.nama.trim()) {
-      alert('Please enter parameter name')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Isi nama parameter.', duration: 6000 })
       return
     }
 
     if (!formData.device_id) {
-      alert('Please select a device')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Pilih device.', duration: 6000 })
       return
     }
 
@@ -432,29 +434,24 @@ export default function ReadWriteParameterForm({
                   testSteps.write.status === 'success'
 
   return (
-    <div className="container mx-auto p-6 max-w-4xl">
-      <div className="flex items-center gap-4 mb-6">
-        <Button variant="ghost" size="icon" onClick={onCancel || (() => navigate('/parameters'))}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-2xl font-bold">Create Read/Write Parameter</h1>
-      </div>
+    // Template B (UI_CONTRACT §3.2): left-aligned form column, title lives in the app header
+    <div className="p-6 max-w-3xl">
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Info */}
         <Card>
           <CardHeader>
-            <CardTitle>Basic Information</CardTitle>
-            <CardDescription>Configure the parameter details</CardDescription>
+            <CardTitle>Informasi Dasar</CardTitle>
+            <CardDescription>Nama parameter dan device sumber</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="nama">Parameter Name *</Label>
+              <Label htmlFor="nama">Nama Parameter *</Label>
               <Input
                 id="nama"
                 value={formData.nama}
                 onChange={(e) => setFormData(prev => ({ ...prev, nama: e.target.value }))}
-                placeholder="Enter parameter name"
+                placeholder="Contoh: Setpoint Pompa…"
                 required
               />
             </div>
@@ -462,7 +459,7 @@ export default function ReadWriteParameterForm({
             <div>
               <Label htmlFor="device_id">Device *</Label>
               <Select
-                value={formData.device_id?.toString() || ''}
+                value={formData.device_id ? formData.device_id.toString() : undefined}
                 onValueChange={(value) => {
                   const deviceId = parseInt(value)
                   const device = devices?.find(d => d.id === deviceId)
@@ -478,8 +475,8 @@ export default function ReadWriteParameterForm({
                   }))
                 }}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select device" />
+                <SelectTrigger id="device_id">
+                  <SelectValue placeholder="Pilih device…" />
                 </SelectTrigger>
                 <SelectContent>
                   {devices?.filter(d => d.type === 'modbus_rtu' || d.type === 'modbus_tcp').map((device) => (
@@ -496,8 +493,8 @@ export default function ReadWriteParameterForm({
         {/* Modbus Configuration */}
         <Card>
           <CardHeader>
-            <CardTitle>Modbus Configuration</CardTitle>
-            <CardDescription>Configure Modbus register settings</CardDescription>
+            <CardTitle>Konfigurasi Modbus</CardTitle>
+            <CardDescription>Alamat register dan format data</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -519,7 +516,7 @@ export default function ReadWriteParameterForm({
                   value={configData.function_code?.toString() || '3'}
                   onValueChange={(value) => setConfigData((prev) => ({ ...prev, function_code: parseInt(value) }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="function_code">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -541,7 +538,7 @@ export default function ReadWriteParameterForm({
               </div>
 
               <div>
-                <Label htmlFor="quantity">Quantity *</Label>
+                <Label htmlFor="quantity">Jumlah Register *</Label>
                 <Input
                   id="quantity"
                   type="number"
@@ -557,7 +554,7 @@ export default function ReadWriteParameterForm({
                   value={configData.data_type || 'uint16'}
                   onValueChange={(value) => setConfigData((prev) => ({ ...prev, data_type: value }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="data_type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -577,7 +574,7 @@ export default function ReadWriteParameterForm({
                   value={configData.byte_order || 'ABCD'}
                   onValueChange={(value) => setConfigData((prev) => ({ ...prev, byte_order: value }))}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="byte_order">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -590,7 +587,7 @@ export default function ReadWriteParameterForm({
               </div>
 
               <div>
-                <Label htmlFor="scaling">Scaling Factor</Label>
+                <Label htmlFor="scaling">Faktor Skala</Label>
                 <Input
                   id="scaling"
                   type="number"
@@ -601,7 +598,7 @@ export default function ReadWriteParameterForm({
               </div>
 
               <div>
-                <Label htmlFor="polling_ms">Polling Interval (ms)</Label>
+                <Label htmlFor="polling_ms">Interval Polling (ms)</Label>
                 <Input
                   id="polling_ms"
                   type="number"
@@ -617,19 +614,19 @@ export default function ReadWriteParameterForm({
         {/* Test Steps */}
         <Card>
           <CardHeader>
-            <CardTitle>Test Steps</CardTitle>
-            <CardDescription>Test connection, read, and write operations</CardDescription>
+            <CardTitle>Pengujian</CardTitle>
+            <CardDescription>Uji koneksi, baca, lalu tulis sebelum menyimpan</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {/* Step 1: Connect */}
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
-                {testSteps.connect.status === 'success' && <CheckCircle2 className="h-5 w-5 text-green-500" />}
-                {testSteps.connect.status === 'error' && <XCircle className="h-5 w-5 text-red-500" />}
+                {testSteps.connect.status === 'success' && <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />}
+                {testSteps.connect.status === 'error' && <XCircle className="h-5 w-5 text-danger" aria-hidden="true" />}
                 {testSteps.connect.status === 'testing' && <Loader className="h-5 w-5 animate-spin" />}
-                {testSteps.connect.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-gray-300" />}
+                {testSteps.connect.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-border" />}
                 <div>
-                  <div className="font-medium">1. Test Connection</div>
+                  <div className="font-medium">1. Uji Koneksi</div>
                   {testSteps.connect.message && (
                     <div className="text-sm text-muted-foreground">{testSteps.connect.message}</div>
                   )}
@@ -639,26 +636,26 @@ export default function ReadWriteParameterForm({
                 type="button"
                 onClick={handleTestConnect}
                 disabled={!formData.device_id || testSteps.connect.status === 'testing'}
-                variant={testSteps.connect.status === 'success' ? 'outline' : 'default'}
+                variant="outline"
               >
-                {testSteps.connect.status === 'testing' ? 'Testing...' : 'Test Connect'}
+                {testSteps.connect.status === 'testing' ? 'Menguji…' : 'Uji Koneksi'}
               </Button>
             </div>
 
             {/* Step 2: Read */}
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
-                {testSteps.read.status === 'success' && <CheckCircle2 className="h-5 w-5 text-green-500" />}
-                {testSteps.read.status === 'error' && <XCircle className="h-5 w-5 text-red-500" />}
+                {testSteps.read.status === 'success' && <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />}
+                {testSteps.read.status === 'error' && <XCircle className="h-5 w-5 text-danger" aria-hidden="true" />}
                 {testSteps.read.status === 'testing' && <Loader className="h-5 w-5 animate-spin" />}
-                {testSteps.read.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-gray-300" />}
+                {testSteps.read.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-border" />}
                 <div>
-                  <div className="font-medium">2. Test Read</div>
+                  <div className="font-medium">2. Uji Baca</div>
                   {testSteps.read.message && (
                     <div className="text-sm text-muted-foreground">{testSteps.read.message}</div>
                   )}
                   {readValue !== null && (
-                    <div className="text-sm font-medium text-primary">Read Value: {readValue}</div>
+                    <div className="text-sm font-medium text-primary">Nilai terbaca: {readValue}</div>
                   )}
                 </div>
               </div>
@@ -666,32 +663,32 @@ export default function ReadWriteParameterForm({
                 type="button"
                 onClick={handleTestRead}
                 disabled={testSteps.connect.status !== 'success' || testSteps.read.status === 'testing'}
-                variant={testSteps.read.status === 'success' ? 'outline' : 'default'}
+                variant="outline"
               >
-                {testSteps.read.status === 'testing' ? 'Testing...' : 'Test Read'}
+                {testSteps.read.status === 'testing' ? 'Menguji…' : 'Uji Baca'}
               </Button>
             </div>
 
             {/* Step 3: Write */}
             <div className="flex items-center justify-between p-4 border rounded-lg">
               <div className="flex items-center gap-3">
-                {testSteps.write.status === 'success' && <CheckCircle2 className="h-5 w-5 text-green-500" />}
-                {testSteps.write.status === 'error' && <XCircle className="h-5 w-5 text-red-500" />}
+                {testSteps.write.status === 'success' && <CheckCircle2 className="h-5 w-5 text-success" aria-hidden="true" />}
+                {testSteps.write.status === 'error' && <XCircle className="h-5 w-5 text-danger" aria-hidden="true" />}
                 {testSteps.write.status === 'testing' && <Loader className="h-5 w-5 animate-spin" />}
-                {testSteps.write.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-gray-300" />}
+                {testSteps.write.status === 'pending' && <div className="h-5 w-5 rounded-full border-2 border-border" />}
                 <div>
-                  <div className="font-medium">3. Test Write</div>
+                  <div className="font-medium">3. Uji Tulis</div>
                   {testSteps.write.message && (
                     <div className="text-sm text-muted-foreground">{testSteps.write.message}</div>
                   )}
                   <div className="mt-2 max-w-xs">
-                    <Label htmlFor="write-value-input">Write Value</Label>
+                    <Label htmlFor="write-value-input">Nilai Tulis</Label>
                     <Input
                       id="write-value-input"
                       type="number"
                       value={writeValue}
                       onChange={(e) => setWriteValue(e.target.value)}
-                      placeholder="Enter value to write"
+                      placeholder="Contoh: 55…"
                     />
                   </div>
                 </div>
@@ -700,21 +697,21 @@ export default function ReadWriteParameterForm({
                 type="button"
                 onClick={handleTestWrite}
                 disabled={testSteps.read.status !== 'success' || testSteps.write.status === 'testing' || !writeValue.trim()}
-                variant={testSteps.write.status === 'success' ? 'outline' : 'default'}
+                variant="outline"
               >
-                {testSteps.write.status === 'testing' ? 'Testing...' : 'Test Write'}
+                {testSteps.write.status === 'testing' ? 'Menguji…' : 'Uji Tulis'}
               </Button>
             </div>
           </CardContent>
         </Card>
 
         {/* Submit */}
-        <div className="flex justify-end gap-4">
+        <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={onCancel || (() => navigate('/parameters'))}>
-            Cancel
+            Batal
           </Button>
           <Button type="submit" disabled={!canSave || paramMutation.isPending}>
-            {paramMutation.isPending ? 'Saving...' : 'Save Parameter'}
+            {paramMutation.isPending ? 'Menyimpan…' : 'Simpan Parameter'}
           </Button>
         </div>
       </form>

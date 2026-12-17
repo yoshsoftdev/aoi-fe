@@ -5,6 +5,8 @@ import { Badge } from '@/components/ui/badge'
 import { Plus, Plug, PlugZap, Trash2, TestTube } from 'lucide-react'
 import type { Connection, ConnectionStatus } from '@/types'
 import { ConnectionForm } from '@/components/tester/connection-form'
+import { Dialog, DialogContent } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 import { connectionService } from '@/services/connectionService'
 
 interface ConnectionStepProps {
@@ -27,6 +29,8 @@ export function ConnectionStep({
   const [showForm, setShowForm] = useState(false)
   const [editingConnection, setEditingConnection] = useState<Connection | null>(null)
   const [testingConnectionId, setTestingConnectionId] = useState<string | null>(null)
+  // "Uji" only checks reachability; it does not connect, so its result is shown apart from the connection status.
+  const [testResults, setTestResults] = useState<Record<string, boolean>>({})
 
   // Load existing connections (koneksi) from backend on mount
   useEffect(() => {
@@ -57,6 +61,13 @@ export function ConnectionStep({
         savedConnection = await connectionService.update(connection)
         setConnections(connections.map((c) => (c.id === savedConnection.id ? savedConnection : c)))
         addLog(`Updated connection: ${savedConnection.name}`, 'success', savedConnection.id)
+        // Old test result no longer describes the edited settings.
+        setTestResults((prev) => {
+          const next = { ...prev }
+          delete next[connection.id]
+          delete next[savedConnection.id]
+          return next
+        })
       } else {
         // Create new connection in backend
         savedConnection = await connectionService.create(connection)
@@ -98,6 +109,7 @@ export function ConnectionStep({
 
       if (result.connected) {
         addLog(`Connection test successful: ${result.message}`, 'success', connection.id)
+        setTestResults((prev) => ({ ...prev, [connection.id]: true }))
         // Reset error status if test is successful
         if (connection.status === 'error') {
           const resetConnection = { ...connection, status: 'disconnected' as ConnectionStatus }
@@ -105,16 +117,12 @@ export function ConnectionStep({
         }
       } else {
         addLog(`Connection test failed: ${result.message}${result.details ? ` - ${result.details}` : ''}`, 'error', connection.id)
-        // Update connection status to error
-        const errorConnection = { ...connection, status: 'error' as ConnectionStatus }
-        setConnections(connections.map((c) => (c.id === connection.id ? errorConnection : c)))
+        setTestResults((prev) => ({ ...prev, [connection.id]: false }))
       }
     } catch (error: any) {
       const errorMessage = error.response?.data?.error || error.message || 'Unknown error'
       addLog(`Connection test error: ${errorMessage}`, 'error', connection.id)
-      // Update connection status to error
-      const errorConnection = { ...connection, status: 'error' as ConnectionStatus }
-      setConnections(connections.map((c) => (c.id === connection.id ? errorConnection : c)))
+      setTestResults((prev) => ({ ...prev, [connection.id]: false }))
     } finally {
       setTestingConnectionId(null)
     }
@@ -197,6 +205,13 @@ export function ConnectionStep({
     }
   }
 
+  const statusLabel: Record<string, string> = {
+    connected: 'Tersambung',
+    connecting: 'Menyambungkan',
+    error: 'Gagal tersambung',
+    disconnected: 'Belum tersambung',
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -207,35 +222,52 @@ export function ConnectionStep({
         <Button
           onClick={() => {
             setEditingConnection(null)
-            setShowForm(!showForm)
+            setShowForm(true)
           }}
-          size="sm"
         >
           <Plus className="h-4 w-4 mr-2" />
           Koneksi Baru
         </Button>
       </div>
 
-      {showForm && (
-        <ConnectionForm
-          onSave={handleSaveConnection}
-          onCancel={() => {
+      <Dialog
+        open={showForm}
+        onOpenChange={(open) => {
+          if (!open) {
             setShowForm(false)
             setEditingConnection(null)
-          }}
-          initialData={editingConnection}
+          }
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <ConnectionForm
+            onSave={handleSaveConnection}
+            onCancel={() => {
+              setShowForm(false)
+              setEditingConnection(null)
+            }}
+            initialData={editingConnection}
+          />
+        </DialogContent>
+      </Dialog>
+
+      {connections.length === 0 && (
+        <EmptyState
+          icon={Plug}
+          title="Belum ada koneksi"
+          description="Buat koneksi ke perangkat dengan tombol Koneksi Baru di kanan atas."
         />
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
         {connections.map((connection) => (
           <Card
             key={connection.id}
             className={activeConnection?.id === connection.id ? 'border-primary ring-1 ring-primary' : ''}
           >
             <CardHeader>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
+              <div>
+                <div className="min-w-0">
                   <CardTitle className="flex items-center gap-2">
                     {connection.name}
                     {activeConnection?.id === connection.id && (
@@ -245,10 +277,20 @@ export function ConnectionStep({
                     )}
                   </CardTitle>
                   <CardDescription className="mt-1">{connection.protocol}</CardDescription>
+                  {/* Own row so badge text changes never squeeze the name or move the buttons sideways. */}
+                  <Badge variant="outline" className={`mt-2 whitespace-nowrap ${getStatusColor(connection.status)}`}>
+                    {statusLabel[connection.status] || connection.status}
+                  </Badge>
+                  {/* Fixed-height line, always present, so a test result never pushes the buttons down. */}
+                  <p
+                    aria-live="polite"
+                    className={`mt-1 h-4 text-xs leading-4 ${testResults[connection.id] ? 'text-success' : 'text-danger'}`}
+                  >
+                    {connection.id in testResults && connection.status !== 'connected'
+                      ? testResults[connection.id] ? 'Uji berhasil' : 'Uji gagal'
+                      : ''}
+                  </p>
                 </div>
-                <Badge variant="outline" className={getStatusColor(connection.status)}>
-                  {connection.status}
-                </Badge>
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -313,7 +355,7 @@ export function ConnectionStep({
                   </>
                 )}
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {connection.status === 'connected' ? (
                   <Button onClick={() => handleDisconnect(connection)} variant="outline" size="sm" className="flex-1">
                     <Plug className="h-4 w-4 mr-2" />
@@ -328,6 +370,7 @@ export function ConnectionStep({
                         onClick={() => handleTestConnection(connection)}
                         variant="outline"
                         size="sm"
+                        className="min-w-[6.5rem]"
                         disabled={connection.status === 'connecting' || testingConnectionId === connection.id}
                       >
                         <TestTube className="h-4 w-4 mr-2" />
@@ -359,6 +402,7 @@ export function ConnectionStep({
                 </Button>
                 <Button
                   onClick={() => handleDelete(connection)}
+                  aria-label={`Hapus koneksi ${connection.name}`}
                   variant="ghost"
                   size="sm"
                   disabled={connection.status === 'connected' || connection.status === 'connecting'}

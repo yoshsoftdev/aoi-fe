@@ -23,7 +23,7 @@ interface DataMappingStepProps {
     byteOrder?: string
     oid?: string
   } | null
-  onSaveSuccess: () => void
+  onSaveSuccess: (savedCount: number) => void
 }
 
 export function DataMappingStep({
@@ -472,7 +472,7 @@ export function DataMappingStep({
         onSave(mappedValues)
         // Wait a moment for backend to process and WebSocket to update
         setTimeout(() => {
-          onSaveSuccess()
+          onSaveSuccess(response.data.parameters_count)
         }, 1000)
       } else {
         addLog('Gagal menyimpan pemetaan', 'error')
@@ -511,9 +511,9 @@ export function DataMappingStep({
           </CardContent>
         </Card>
       )}
-
+      {/* From lg up the main column sits between the sidebar and the log panel, so it is narrow until very wide screens. */}
       {hasRawData && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
           <div className="space-y-4">
             <Card>
               <CardHeader>
@@ -705,11 +705,13 @@ export function DataMappingStep({
                           value={mapping.outputName}
                           onChange={(e) => updateMapping(mapping.id, { outputName: e.target.value })}
                           className="text-base font-semibold h-8 mb-2"
+                          aria-label="Nama parameter"
                           placeholder="Nama variabel output"
                         />
                       </div>
                       <div className="flex items-center gap-2">
                         <Switch
+                          aria-label={`Aktifkan pemetaan ${mapping.outputName}`}
                           checked={mapping.enabled}
                           onCheckedChange={(enabled) => updateMapping(mapping.id, { enabled })}
                         />
@@ -717,9 +719,10 @@ export function DataMappingStep({
                           variant="ghost"
                           size="sm"
                           onClick={() => removeMapping(mapping.id)}
+                          aria-label={`Hapus pemetaan ${mapping.outputName}`}
                           className="h-8 w-8 p-0"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     </div>
@@ -727,8 +730,9 @@ export function DataMappingStep({
                   <CardContent className="space-y-4">
                     {/* Output Type Selector */}
                     <div className="space-y-2">
-                      <Label>Tipe Output *</Label>
+                      <Label id={`output-type-${mapping.id}`}>Tipe Output *</Label>
                       <RadioGroup
+                        aria-labelledby={`output-type-${mapping.id}`}
                         value={mapping.outputType}
                         onValueChange={(value) => updateMapping(mapping.id, { 
                           outputType: value as 'DIRECT' | 'FORMULA',
@@ -755,8 +759,9 @@ export function DataMappingStep({
                     {mapping.outputType === 'DIRECT' && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <Label>Field Sumber *</Label>
-                          {mapping.sourceField && (
+                          <Label htmlFor={`source-field-${mapping.id}`}>Field Sumber *</Label>
+                          {/* Always rendered (just hidden) so picking a field doesn't move the layout. */}
+                          {(
                             <button
                               type="button"
                               onClick={async () => {
@@ -768,14 +773,16 @@ export function DataMappingStep({
                                   addLog('Gagal menyalin ke clipboard', 'error')
                                 }
                               }}
-                              className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                              disabled={!mapping.sourceField}
+                              className={`flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors ${mapping.sourceField ? '' : 'invisible'}`}
                             >
-                              <Copy className="h-3 w-3" />
+                              <Copy className="h-3 w-3" aria-hidden="true" />
                               Salin
                             </button>
                           )}
                         </div>
                         <select
+                          id={`source-field-${mapping.id}`}
                           value={mapping.sourceField || ''}
                           onChange={(e) => updateMapping(mapping.id, { sourceField: e.target.value })}
                           className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
@@ -787,24 +794,8 @@ export function DataMappingStep({
                             </option>
                           ))}
                         </select>
-                        {mapping.sourceField && (
-                          <p 
-                            className="text-xs text-muted-foreground font-mono select-all cursor-text break-all"
-                            onDoubleClick={async () => {
-                              if (!mapping.sourceField) return
-                              try {
-                                await navigator.clipboard.writeText(mapping.sourceField)
-                                addLog(`Copied "${mapping.sourceField}" to clipboard`, 'info')
-                              } catch (err) {
-                                addLog('Gagal menyalin ke clipboard', 'error')
-                              }
-                            }}
-                          >
-                            Terpilih: {mapping.sourceField}
-                          </p>
-                        )}
                         <p className="text-xs text-muted-foreground">
-                          Pilih satu field sumber untuk menggunakan nilainya langsung. Klik ganda pada field terpilih untuk menyalin.
+                          Nilai field ini dipakai langsung tanpa diubah.
                         </p>
                       </div>
                     )}
@@ -812,8 +803,9 @@ export function DataMappingStep({
                     {/* FORMULA: Formula Editor */}
                     {mapping.outputType === 'FORMULA' && (
                       <div className="space-y-2">
-                        <Label>Formula *</Label>
+                        <Label htmlFor={`formula-input-${mapping.id}`}>Formula *</Label>
                         <Textarea
+                          id={`formula-input-${mapping.id}`}
                           value={mapping.formula}
                           onChange={(e) => updateMapping(mapping.id, { formula: e.target.value })}
                           placeholder="contoh: (Slave 1 Addr 7 + Slave 1 Addr 8) / 10"
@@ -831,26 +823,42 @@ export function DataMappingStep({
             </div>
 
             {mappings.length > 0 && (
-              <Button onClick={executeMappings} className="w-full" disabled={mappings.every((m) => !m.enabled)}>
-                <Calculator className="h-4 w-4 mr-2" />
-                Eksekusi Pemetaan
-              </Button>
-            )}
-
-            {mappedValues.length > 0 && (
-              <Button onClick={saveMappings} className="w-full" variant="default" disabled={isSaving}>
-                {isSaving ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Menyimpan...
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Simpan ke Dashboard
-                  </>
-                )}
-              </Button>
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {mappedValues.length === 0
+                    ? 'Langkah 1 dari 2: pratinjau hasil pemetaan. Belum ada yang tersimpan.'
+                    : 'Langkah 2 dari 2: periksa hasil di bawah, lalu simpan agar parameter bisa dipakai di Dashboard dan Workflow.'}
+                </p>
+                <div className="flex flex-col gap-2">
+                  <Button
+                    onClick={executeMappings}
+                    className="w-full"
+                    variant={mappedValues.length > 0 ? 'outline' : 'default'}
+                    disabled={mappings.every((m) => !m.enabled)}
+                  >
+                    <Calculator className="h-4 w-4 mr-2" />
+                    {mappedValues.length > 0 ? 'Pratinjau Ulang' : 'Pratinjau Hasil'}
+                  </Button>
+                  <Button
+                    onClick={saveMappings}
+                    className="w-full"
+                    disabled={isSaving || mappedValues.length === 0}
+                    title={mappedValues.length === 0 ? 'Jalankan pratinjau dulu' : undefined}
+                  >
+                    {isSaving ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Menyimpan...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Simpan Parameter
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
             )}
 
             {mappedValues.length > 0 && (

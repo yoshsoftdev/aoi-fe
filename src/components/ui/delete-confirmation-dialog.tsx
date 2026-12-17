@@ -11,6 +11,8 @@ interface DeleteConfirmationDialogProps {
   itemName?: string
   isDeleting?: boolean
   error?: string | null
+  confirmLabel?: string
+  cancelLabel?: string
 }
 
 export function DeleteConfirmationDialog({
@@ -22,6 +24,8 @@ export function DeleteConfirmationDialog({
   itemName,
   isDeleting = false,
   error = null,
+  confirmLabel = 'Hapus',
+  cancelLabel = 'Batal',
 }: DeleteConfirmationDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,14 +55,14 @@ export function DeleteConfirmationDialog({
             onClick={() => onOpenChange(false)}
             disabled={isDeleting}
           >
-            Batal
+            {cancelLabel}
           </Button>
           <Button
             variant="destructive"
             onClick={onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting ? 'Menghapus...' : 'Hapus'}
+            {isDeleting ? 'Menghapus...' : confirmLabel}
           </Button>
         </DialogFooter>
       </DialogContent>

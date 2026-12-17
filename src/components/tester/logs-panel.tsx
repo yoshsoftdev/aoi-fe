@@ -45,7 +45,7 @@ export function LogsPanel({ logs, onClear }: LogsPanelProps) {
             <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider">Log Aktivitas</h2>
             <p className="text-xs text-muted-foreground mt-0.5">{logs.length} entri</p>
           </div>
-          <Button size="sm" variant="ghost" onClick={onClear} disabled={logs.length === 0}>
+          <Button size="sm" variant="ghost" onClick={onClear} disabled={logs.length === 0} aria-label="Bersihkan log">
             <Trash2 className="h-4 w-4" />
           </Button>
         </div>

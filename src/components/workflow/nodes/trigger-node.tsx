@@ -34,10 +34,10 @@ function TriggerNodeComponent({ data, selected, parameters = [], setPoints = [] 
         style={{ background: 'hsl(207 90% 54%)' }}
       >
         <Icon className="h-4 w-4 text-white" />
-        <span className="text-sm font-semibold text-white">Trigger</span>
+        <span className="text-sm font-semibold text-white">Pemicu</span>
         {!data.enabled && (
           <span className="ml-auto rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
-            Disabled
+            Nonaktif
           </span>
         )}
         {hasWarning && data.enabled && (
@@ -50,16 +50,16 @@ function TriggerNodeComponent({ data, selected, parameters = [], setPoints = [] 
         {/* Trigger Type Display */}
         <div className="rounded border border-border bg-secondary px-2 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-            Trigger Type
+            Jenis Pemicu
           </div>
           <div className="flex items-center gap-2">
             <Icon className="h-3.5 w-3.5" style={{ color: 'hsl(207 90% 54%)' }} />
             <div className="text-sm font-semibold text-foreground">
               {data.triggerType === 'start'
-                ? 'Start'
+                ? 'Mulai'
                 : data.triggerType === 'parameter-changed'
-                  ? 'Parameter Changed'
-                  : 'Set-Point Changed'}
+                  ? 'Parameter Berubah'
+                  : 'Set-Point Berubah'}
             </div>
           </div>
         </div>
@@ -75,7 +75,7 @@ function TriggerNodeComponent({ data, selected, parameters = [], setPoints = [] 
                 ? isParameterTrigger
                   ? parameters.find((p) => String(p.id) === selectedSource)?.nama || selectedSource
                   : setPoints.find((sp) => String(sp.id) === selectedSource)?.name || selectedSource
-                : 'Not set'}
+                : 'Belum diatur'}
             </div>
           </div>
         )}
@@ -83,20 +83,20 @@ function TriggerNodeComponent({ data, selected, parameters = [], setPoints = [] 
         {/* Preview */}
         {isStartTrigger && (
           <div className="rounded border border-border bg-secondary px-2 py-1.5">
-            <span className="font-mono text-xs font-medium text-primary">Runs continuously while workflow is active</span>
+            <span className="font-mono text-xs font-medium text-primary">Berjalan terus selama workflow aktif</span>
           </div>
         )}
         {!isStartTrigger && selectedSource && (
           <div className="rounded border border-border bg-secondary px-2 py-1.5">
             <span className="font-mono text-[10px] text-muted-foreground">
-              {isParameterTrigger ? 'When ' : 'When SP '}
+              {isParameterTrigger ? 'Saat ' : 'Saat SP '}
             </span>
             <span className="font-mono text-xs font-medium text-primary">
               {isParameterTrigger
                 ? parameters.find((p) => String(p.id) === selectedSource)?.nama || selectedSource
                 : setPoints.find((sp) => String(sp.id) === selectedSource)?.name || selectedSource}
             </span>
-            <span className="font-mono text-[10px] text-muted-foreground"> changes</span>
+            <span className="font-mono text-[10px] text-muted-foreground"> berubah</span>
           </div>
         )}
 
@@ -105,7 +105,7 @@ function TriggerNodeComponent({ data, selected, parameters = [], setPoints = [] 
           <div className="flex items-start gap-1.5 rounded border border-accent/30 bg-accent/10 px-2 py-1.5">
             <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0 text-accent" />
             <span className="text-[10px] leading-tight text-accent">
-              {isParameterTrigger ? 'Parameter' : 'Set-Point'} required
+              {isParameterTrigger ? 'Parameter' : 'Set-Point'} wajib dipilih
             </span>
           </div>
         )}

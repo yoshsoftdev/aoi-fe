@@ -10,6 +10,7 @@ import { setPointService } from '@/services/setPointService'
 import { WorkflowForm } from './workflow-form'
 import { WorkflowBuilder } from './workflow-builder'
 import { DeleteConfirmationDialog } from '@/components/ui/delete-confirmation-dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 
 type NameOf = (kind: string | undefined, id: number | undefined) => string
 
@@ -52,11 +53,13 @@ export function summarizeTree(tree: WorkflowTree, nameOf: NameOf) {
 
 interface WorkflowViewProps {
   onBuilderOpenChange?: (isOpen: boolean) => void
+  /** Open straight into a new, empty builder (e.g. from the "Buat Workflow" toast). */
+  startInBuilder?: boolean
 }
 
-export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
+export function WorkflowView({ onBuilderOpenChange, startInBuilder = false }: WorkflowViewProps = {}) {
   const queryClient = useQueryClient()
-  const [showForm, setShowForm] = useState(false)
+  const [showForm, setShowForm] = useState(startInBuilder)
   const [editingWorkflow, setEditingWorkflow] = useState<Workflow | null>(null)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [workflowToDelete, setWorkflowToDelete] = useState<Workflow | null>(null)
@@ -171,13 +174,7 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
     <div className="h-full w-full">
       {showForm ? null : (
         <div className="space-y-6 p-6">
-          <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">Workflows</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Buat aturan otomasi: JIKA kondisi MAKA aksi
-          </p>
-        </div>
+          <div className="flex items-center justify-end">
         <Button onClick={handleCreate}>
           <Plus className="h-4 w-4 mr-2" />
           Buat Workflow
@@ -185,17 +182,12 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
       </div>
 
       {isLoading ? (
-        <div className="text-center py-8 text-muted-foreground">Memuat workflow...</div>
+        <div className="text-center py-8 text-muted-foreground">Memuat workflow…</div>
       ) : workflows.length === 0 ? (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <p className="text-muted-foreground mb-4">Belum ada workflow yang dibuat</p>
-            <Button onClick={handleCreate}>
-              <Plus className="h-4 w-4 mr-2" />
-              Buat Workflow Pertama
-            </Button>
-          </CardContent>
-        </Card>
+        <EmptyState
+          title="Belum ada workflow"
+          description="Workflow menjalankan aksi otomatis saat kondisi terpenuhi."
+        />
       ) : (
         <div className="grid gap-4">
           {workflows.map((workflow) => {
@@ -245,6 +237,7 @@ export function WorkflowView({ onBuilderOpenChange }: WorkflowViewProps = {}) {
                       variant="outline"
                       size="sm"
                       onClick={() => handleDelete(workflow)}
+                      aria-label={`Hapus workflow ${workflow.nama}`}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>

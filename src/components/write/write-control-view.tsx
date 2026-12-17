@@ -56,7 +56,7 @@ export function WriteControlView({
 
 
   return (
-    <div className="flex flex-1 h-full">
+    <div className="flex flex-1 flex-col lg:flex-row min-h-0 h-full">
       {/* Step Content */}
       <main className="flex-1 overflow-y-auto p-6">
           {currentStep === 0 && (
@@ -82,7 +82,7 @@ export function WriteControlView({
       </main>
 
       {/* Logs Panel */}
-      <aside className="w-96 border-l border-border bg-card overflow-y-auto">
+      <aside aria-label="Log aktivitas" className="w-full lg:w-96 shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-card overflow-y-auto">
         <LogsPanel logs={logs} onClear={() => setLogs([])} />
       </aside>
     </div>

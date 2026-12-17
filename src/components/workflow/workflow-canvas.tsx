@@ -99,8 +99,10 @@ export function WorkflowCanvas({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         onInit={setReactFlowInstance}
+        deleteKeyCode={['Backspace', 'Delete']}
         nodeTypes={nodeTypesWithProps}
         fitView
+        fitViewOptions={{ maxZoom: 1 }}
         defaultEdgeOptions={{
           style: { stroke: 'hsl(220 12% 30%)', strokeWidth: 2 },
           type: 'smoothstep',

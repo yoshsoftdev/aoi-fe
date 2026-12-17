@@ -142,24 +142,17 @@ export function TrendView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-        <div className="space-y-2">
-          <h2 className="text-2xl font-bold text-foreground">Trend Data</h2>
-          <p className="text-sm text-muted-foreground">
-            Lihat trend data per menit (1 jam terakhir), per jam, atau per hari untuk parameter yang dipilih.
-          </p>
-        </div>
-
-        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-end">
+      <div>
+        <div className="flex flex-col md:flex-row flex-wrap gap-3 items-stretch md:items-end">
           <div className="w-[260px]">
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Parameter</label>
+            <label htmlFor="trend-param" className="block text-xs font-medium text-muted-foreground mb-1">Parameter</label>
             <Select
               value={selectedParamId ? String(selectedParamId) : ""}
               onValueChange={(val) => setSelectedParamId(Number(val))}
               disabled={isLoadingParams || !!paramsError}
             >
-              <SelectTrigger>
-                <SelectValue placeholder={isLoadingParams ? "Memuat parameter..." : "Pilih parameter"} />
+              <SelectTrigger id="trend-param">
+                <SelectValue placeholder={isLoadingParams ? "Memuat parameter…" : "Pilih parameter"} />
               </SelectTrigger>
               <SelectContent>
                 {parameters.map((p) => (
@@ -177,17 +170,17 @@ export function TrendView() {
           </div>
 
           <div className="w-full md:w-[260px]">
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Resolusi</label>
+            <p id="trend-res-label" className="block text-xs font-medium text-muted-foreground mb-1">Resolusi</p>
             <Tabs
               value={granularity}
               onValueChange={(val) => {
                 setGranularity(val as Granularity);
               }}
             >
-              <TabsList className="grid grid-cols-3">
-                <TabsTrigger value="minutes">Per Menit</TabsTrigger>
-                <TabsTrigger value="hours">Per Jam</TabsTrigger>
-                <TabsTrigger value="days">Per Hari</TabsTrigger>
+              <TabsList className="grid grid-cols-3" aria-labelledby="trend-res-label">
+                <TabsTrigger value="minutes" aria-controls="trend-chart">Per Menit</TabsTrigger>
+                <TabsTrigger value="hours" aria-controls="trend-chart">Per Jam</TabsTrigger>
+                <TabsTrigger value="days" aria-controls="trend-chart">Per Hari</TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -195,10 +188,11 @@ export function TrendView() {
           {(granularity === "hours" || granularity === "days") && (
             <div className="flex gap-3 items-end">
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label htmlFor="trend-from" className="block text-xs font-medium text-muted-foreground mb-1">
                   Dari Tanggal
                 </label>
                 <Input
+                  id="trend-from"
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
@@ -206,10 +200,11 @@ export function TrendView() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-muted-foreground mb-1">
+                <label htmlFor="trend-to" className="block text-xs font-medium text-muted-foreground mb-1">
                   Sampai Tanggal
                 </label>
                 <Input
+                  id="trend-to"
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
@@ -235,7 +230,7 @@ export function TrendView() {
         </div>
       </div>
 
-      <Card>
+      <Card id="trend-chart">
         <CardHeader>
           <CardTitle>
             {granularity === "minutes"

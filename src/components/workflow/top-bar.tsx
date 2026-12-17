@@ -1,4 +1,4 @@
-import { Save, Play, AlertTriangle, X, LayoutGrid } from 'lucide-react'
+import { Save, AlertTriangle, X, LayoutGrid } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
@@ -11,7 +11,6 @@ interface TopBarProps {
   onEnabledChange: (enabled: boolean) => void
   validationErrors: string[]
   onSave: () => void
-  onTest: () => void
   onCancel?: () => void
   onAutoArrange?: () => void
 }
@@ -23,7 +22,6 @@ export function TopBar({
   onEnabledChange,
   validationErrors,
   onSave,
-  onTest,
   onCancel,
   onAutoArrange,
 }: TopBarProps) {
@@ -49,7 +47,7 @@ export function TopBar({
             value={workflowName}
             onChange={(e) => onNameChange(e.target.value)}
             className="h-8 w-56 border-border bg-secondary text-sm font-medium text-foreground"
-            aria-label="Workflow name"
+            aria-label="Nama workflow"
           />
         </div>
 
@@ -64,7 +62,7 @@ export function TopBar({
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2">
           <Label htmlFor="workflow-toggle" className="text-xs text-muted-foreground">
-            {enabled ? 'Enabled' : 'Disabled'}
+            {enabled ? 'Aktif' : 'Nonaktif'}
           </Label>
           <Switch id="workflow-toggle" checked={enabled} onCheckedChange={onEnabledChange} />
         </div>
@@ -75,27 +73,18 @@ export function TopBar({
             size="sm"
             onClick={onAutoArrange}
             className="gap-1.5 border-border bg-secondary text-foreground hover:bg-muted"
-            title="Auto arrange nodes"
+            title="Rapikan posisi node"
           >
             <LayoutGrid className="h-3.5 w-3.5" />
-            Arrange
+            Rapikan
           </Button>
         )}
         {onCancel && (
           <Button variant="outline" size="sm" onClick={onCancel} className="gap-1.5">
             <X className="h-3.5 w-3.5" />
-            Cancel
+            Batal
           </Button>
         )}
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onTest}
-          className="gap-1.5 border-border bg-secondary text-foreground hover:bg-muted"
-        >
-          <Play className="h-3.5 w-3.5" />
-          Test
-        </Button>
         <Button
           size="sm"
           onClick={onSave}
@@ -103,7 +92,7 @@ export function TopBar({
           className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary/90"
         >
           <Save className="h-3.5 w-3.5" />
-          Save
+          Simpan
         </Button>
       </div>
     </header>

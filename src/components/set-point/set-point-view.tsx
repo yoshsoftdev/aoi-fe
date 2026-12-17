@@ -8,6 +8,9 @@ import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
 import { Trash2, Plus, Edit2, Save, X } from 'lucide-react'
 import { setPointService, type SetPoint, type CreateSetPointRequest } from '@/services/setPointService'
+import { useToast } from '@/contexts/ToastContext'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
+import { EmptyState } from '@/components/ui/empty-state'
 
 interface SetPointDraft {
   name: string
@@ -31,8 +34,10 @@ function createEmptyDraft(): SetPointDraft {
 }
 
 export function SetPointView() {
+  const { showToast } = useToast()
   const queryClient = useQueryClient()
   const [newDraft, setNewDraft] = useState<SetPointDraft>(createEmptyDraft())
+  const [createOpen, setCreateOpen] = useState(false)
   const [editingValue, setEditingValue] = useState<{ id: number; value: string } | null>(null)
 
   const { data: setPoints = [], isLoading } = useQuery<SetPoint[]>({
@@ -45,6 +50,7 @@ export function SetPointView() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['set-points'] })
       setNewDraft(createEmptyDraft())
+      setCreateOpen(false)
     },
   })
 
@@ -67,7 +73,7 @@ export function SetPointView() {
     e.preventDefault()
     const trimmedName = newDraft.name.trim()
     if (!trimmedName) {
-      alert('Nama set-point wajib diisi')
+      showToast({ type: 'warning', title: 'Periksa input', message: 'Nama set-point wajib diisi', duration: 6000 })
       return
     }
     const payload: CreateSetPointRequest = {
@@ -129,19 +135,26 @@ export function SetPointView() {
 
   return (
     <div className="space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Set-Point</CardTitle>
-          <CardDescription>
-            Nilai state yang bisa diubah dari UI, tidak write langsung ke device. Digunakan sebagai input
-            workflow / bypass.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-4 md:grid-cols-4 items-end">
+      <div className="flex items-center justify-end">
+        <Button onClick={() => setCreateOpen(true)}>
+          <Plus className="h-4 w-4 mr-2" aria-hidden="true" />
+          Buat Set-Point
+        </Button>
+      </div>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Buat Set-Point</DialogTitle>
+            <DialogDescription>
+              Nilai state yang bisa diubah dari UI, tidak write langsung ke device.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Nama *</Label>
+              <Label htmlFor="sp-name">Nama *</Label>
               <Input
+                id="sp-name"
                 value={newDraft.name}
                 onChange={(e) => setNewDraft((d) => ({ ...d, name: e.target.value }))}
                 placeholder="Contoh: bypass_nilai_pompa"
@@ -149,16 +162,18 @@ export function SetPointView() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Unit</Label>
+              <Label htmlFor="sp-unit">Unit</Label>
               <Input
+                id="sp-unit"
                 value={newDraft.unit}
                 onChange={(e) => setNewDraft((d) => ({ ...d, unit: e.target.value }))}
                 placeholder="bar, A, %, dst"
               />
             </div>
             <div className="space-y-2">
-              <Label>Nilai Awal</Label>
+              <Label htmlFor="sp-value">Nilai Awal</Label>
               <Input
+                id="sp-value"
                 type="number"
                 step="any"
                 value={newDraft.value}
@@ -168,8 +183,9 @@ export function SetPointView() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Min</Label>
+              <Label htmlFor="sp-min">Min</Label>
               <Input
+                id="sp-min"
                 type="number"
                 step="any"
                 value={newDraft.min_value ?? ''}
@@ -180,8 +196,9 @@ export function SetPointView() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Max</Label>
+              <Label htmlFor="sp-max">Max</Label>
               <Input
+                id="sp-max"
                 type="number"
                 step="any"
                 value={newDraft.max_value ?? ''}
@@ -191,31 +208,35 @@ export function SetPointView() {
                 placeholder="opsional"
               />
             </div>
-            <div className="flex items-center justify-between rounded-md border px-3 py-2">
-              <Label>Random</Label>
+            <div className="flex h-9 items-center justify-between self-end rounded-md border px-3">
+              <Label htmlFor="sp-random">Random</Label>
               <Switch
+                id="sp-random"
                 checked={Boolean(newDraft.random_enabled)}
                 onCheckedChange={(val) => setNewDraft((d) => ({ ...d, random_enabled: val }))}
               />
             </div>
-            <div className="flex items-end gap-2">
-              <Button type="submit" disabled={createMutation.isPending}>
-                <Plus className="h-4 w-4 mr-2" />
-                Buat Set-Point
+            <DialogFooter className="gap-2 sm:col-span-2">
+              <Button type="button" variant="outline" onClick={() => setCreateOpen(false)}>
+                Batal
               </Button>
-            </div>
+              <Button type="submit" disabled={createMutation.isPending}>
+                {createMutation.isPending ? 'Menyimpan…' : 'Buat Set-Point'}
+              </Button>
+            </DialogFooter>
           </form>
-        </CardContent>
-      </Card>
-
-      <Separator />
+        </DialogContent>
+      </Dialog>
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">Memuat set-point...</p>
+        <p className="text-sm text-muted-foreground">Memuat set-point…</p>
       ) : setPoints.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Belum ada set-point dibuat.</p>
+        <EmptyState
+          title="Belum ada set-point"
+          description="Set-point dipakai sebagai input workflow / bypass. Buat dengan tombol di kanan atas."
+        />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {setPoints.map((sp) => (
             <Card key={sp.id}>
               <CardHeader className="flex flex-row items-start justify-between space-y-0">
@@ -230,6 +251,7 @@ export function SetPointView() {
                   size="icon"
                   variant="ghost"
                   onClick={() => deleteMutation.mutate(sp.id)}
+                  aria-label={`Hapus set-point ${sp.name}`}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>

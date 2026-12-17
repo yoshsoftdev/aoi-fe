@@ -14,6 +14,7 @@ import { parameterService } from "@/services/parameterService";
 import { imcConfigService, type CreateOrUpdateIMCConfigRequest } from "@/services/imcConfigService";
 import { setPointService } from "@/services/setPointService";
 import type { DashboardData } from "@/types";
+import { useToast } from '@/contexts/ToastContext'
 
 interface StatusItem {
   key: string;
@@ -37,6 +38,7 @@ interface StatusItem {
 }
 
 export function ImcPage() {
+  const { showToast } = useToast()
   // WebSocket data
   const { data: wsData } = useWebSocket();
   const { isAdmin } = useAuth();
@@ -237,7 +239,7 @@ export function ImcPage() {
         },
         onError: (error) => {
           console.error("Failed to save IMC config:", error);
-          alert(`Gagal menyimpan konfigurasi: ${error instanceof Error ? error.message : 'Unknown error'}`);
+          showToast({ type: 'error', title: 'Gagal', message: `${error instanceof Error ? error.message : 'Kesalahan tidak diketahui'}. Coba simpan lagi.` });
         },
       }
     );
@@ -317,7 +319,7 @@ export function ImcPage() {
               <div>
                 <img src="/img/humid.png" alt="" width={150} />
               </div>
-              <div className="mt-2 font-bold text-[clamp(24px,4vw,42px)]">
+              <div className="mt-2 font-bold text-[clamp(24px,3.5vw,42px)]">
                 {(() => {
                   const cfg = configMap.get("humidity");
                   const value = cfg?.sourceType === "set_point"
@@ -330,7 +332,7 @@ export function ImcPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                   onClick={() => handleOpenConfig("humidity")}
                   title="Configure Parameter ID"
                 >
@@ -343,7 +345,7 @@ export function ImcPage() {
               <div>
                 <img src="/img/temp.png" alt="" width={150} />
               </div>
-              <div className="mt-2 font-bold text-[clamp(24px,4vw,42px)]">
+              <div className="mt-2 font-bold text-[clamp(24px,3.5vw,42px)]">
                 {(() => {
                   const cfg = configMap.get("ambient_temp");
                   const value = cfg?.sourceType === "set_point"
@@ -356,7 +358,7 @@ export function ImcPage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                  className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                   onClick={() => handleOpenConfig("ambient_temp")}
                   title="Configure Parameter ID"
                 >
@@ -414,7 +416,7 @@ export function ImcPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                      className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleOpenConfig(item.key);
@@ -444,7 +446,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/temp.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("dielectric_temp");
                       const value = cfg?.sourceType === "set_point"
@@ -458,7 +460,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("dielectric_temp")}
                     title="Configure Parameter ID"
                   >
@@ -472,7 +474,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/pipe.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("dielectric_flow");
                       const value = cfg?.sourceType === "set_point"
@@ -486,7 +488,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("dielectric_flow")}
                     title="Configure Parameter ID"
                   >
@@ -500,7 +502,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/gauge.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("dielectric_pressure");
                       const value = cfg?.sourceType === "set_point"
@@ -514,7 +516,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("dielectric_pressure")}
                     title="Configure Parameter ID"
                   >
@@ -539,7 +541,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/temp.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("h2o_temp");
                       const value = cfg?.sourceType === "set_point"
@@ -553,7 +555,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("h2o_temp")}
                     title="Configure Parameter ID"
                   >
@@ -567,7 +569,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/pipe.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("h2o_flow");
                       const value = cfg?.sourceType === "set_point"
@@ -581,7 +583,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("h2o_flow")}
                     title="Configure Parameter ID"
                   >
@@ -595,7 +597,7 @@ export function ImcPage() {
                   <div>
                     <img src="/img/gauge.png" alt="" />
                   </div>
-                  <div className="mt-2 font-bold text-[clamp(32px,6vw,80px)]">
+                  <div className="mt-2 font-bold text-[clamp(32px,4.5vw,80px)]">
                     {(() => {
                       const cfg = configMap.get("h2o_pressure");
                       const value = cfg?.sourceType === "set_point"
@@ -609,7 +611,7 @@ export function ImcPage() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6"
+                    className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity h-6 w-6"
                     onClick={() => handleOpenConfig("h2o_pressure")}
                     title="Configure Parameter ID"
                   >

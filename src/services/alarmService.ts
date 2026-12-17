@@ -7,6 +7,8 @@ export interface CurrentAlarm {
   parameter_id: number
   parameter_name?: string
   alarm_message: string
+  alarm_title?: string
+  severity?: 'info' | 'warning' | 'critical' | string
   triggered_at: string
   created_at: string
   updated_at: string

@@ -23,7 +23,6 @@ export function autoArrangeNodes<T = any>(nodes: Node<T>[], edges: Edge[]): Node
 
   // Find trigger node
   const triggerNode = nodes.find((n) => n.type === 'trigger')
-  if (!triggerNode) return nodes
 
   // Build node map and children map
   const nodeMap = new Map<string, Node<T>>()
@@ -78,7 +77,7 @@ export function autoArrangeNodes<T = any>(nodes: Node<T>[], edges: Edge[]): Node
   }
 
   // Start traversal from trigger node (depth 0)
-  traverseTree(triggerNode.id, 0)
+  if (triggerNode) traverseTree(triggerNode.id, 0)
 
   // Assign positions based on level and index
   const positions = new Map<string, NodePosition>()
@@ -94,6 +93,12 @@ export function autoArrangeNodes<T = any>(nodes: Node<T>[], edges: Edge[]): Node
       positions.set(nodeId, { nodeId, x, y })
     })
   }
+
+  // Unconnected nodes go in one row below the tree instead of staying where they were dropped.
+  const orphanY = (levelMap.size ? Math.max(...levelMap.keys()) + 1 : 1) * VERTICAL_SPACING + 50
+  nodes
+    .filter((n) => !positions.has(n.id))
+    .forEach((n, index) => positions.set(n.id, { nodeId: n.id, x: index * HORIZONTAL_SPACING + 200, y: orphanY }))
 
   // Update node positions
   return nodes.map((node) => {

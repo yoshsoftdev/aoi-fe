@@ -15,7 +15,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const showToast = useCallback((toast: Omit<Toast, 'id'>) => {
     const id = `toast-${Date.now()}-${Math.random()}`
     const newToast: Toast = { ...toast, id }
-    setToasts((prev) => [...prev, newToast])
+    setToasts((prev) => [...prev.filter((t) => !toast.key || t.key !== toast.key), newToast])
   }, [])
 
   const removeToast = useCallback((id: string) => {

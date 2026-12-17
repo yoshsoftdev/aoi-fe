@@ -41,7 +41,7 @@ function ConditionNodeComponent({
   const opDisplay = isTimeWindow ? 'TIME' : isParameterStatus ? 'STATUS' : (data.operator || '?')
 
   const rightDisplay = isTimeWindow
-    ? (data.timeWindow?.days && data.timeWindow.days.length > 0 ? data.timeWindow.days.join(', ') : 'Every day')
+    ? (data.timeWindow?.days && data.timeWindow.days.length > 0 ? data.timeWindow.days.map((d) => ({ mon: 'Sen', tue: 'Sel', wed: 'Rab', thu: 'Kam', fri: 'Jum', sat: 'Sab', sun: 'Min' } as Record<string, string>)[d] || d).join(', ') : 'Setiap hari')
     : isParameterStatus
       ? (data.statusValue || '?')
       : (data.rightValue || '?')
@@ -76,11 +76,11 @@ function ConditionNodeComponent({
           <GitBranch className="h-4 w-4 text-white" />
         )}
         <span className="text-sm font-semibold text-white">
-          {isTimeWindow ? 'Time Window' : isParameterStatus ? 'Parameter Status' : 'IF Condition'}
+          {isTimeWindow ? 'Rentang Waktu' : isParameterStatus ? 'Status Parameter' : 'Kondisi JIKA'}
         </span>
         {!data.enabled && (
           <span className="ml-auto rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
-            Disabled
+            Nonaktif
           </span>
         )}
         {hasWarning && data.enabled && (
@@ -116,7 +116,7 @@ function ConditionNodeComponent({
                         key={day}
                         className="rounded bg-primary/20 px-1.5 py-0.5 text-[10px] font-medium text-primary capitalize"
                       >
-                        {day}
+                        {({ mon: 'Sen', tue: 'Sel', wed: 'Rab', thu: 'Kam', fri: 'Jum', sat: 'Sab', sun: 'Min' } as Record<string, string>)[day] || day}
                       </span>
                     ))}
                   </div>
@@ -154,7 +154,7 @@ function ConditionNodeComponent({
                   Parameter
                 </div>
                 <div className="text-sm font-semibold text-foreground">
-                  {parameters.find((p) => p.id === data.statusSourceId)?.nama || 'Not set'}
+                  {parameters.find((p) => p.id === data.statusSourceId)?.nama || 'Belum diatur'}
                 </div>
               </div>
               <div className="rounded border border-border bg-secondary px-2 py-2">
@@ -162,7 +162,7 @@ function ConditionNodeComponent({
                   Expected Status
                 </div>
                 <div className="text-sm font-semibold text-foreground">
-                  {(data.statusValue || 'Not set').toUpperCase()}
+                  {(data.statusValue || 'Belum diatur').toUpperCase()}
                 </div>
               </div>
             </div>
@@ -195,14 +195,14 @@ function ConditionNodeComponent({
             <div className="space-y-2">
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Left Source ({leftSourceType})
+                  Kiri ({leftSourceType === 'setpoint' ? 'set-point' : 'parameter'})
                 </div>
                 <div className="text-sm font-semibold text-foreground">
                   {data.leftValue
                     ? leftSourceType === 'parameter'
                       ? parameters.find((p) => String(p.id) === data.leftValue)?.nama || data.leftValue
                       : setPoints.find((sp) => String(sp.id) === data.leftValue)?.name || data.leftValue
-                    : 'Not set'}
+                    : 'Belum diatur'}
                 </div>
               </div>
               <div className="rounded border border-border bg-secondary px-2 py-2">
@@ -215,12 +215,12 @@ function ConditionNodeComponent({
               </div>
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Right Value ({data.rightValueType || 'static'})
+                  Kanan ({data.rightValueType === 'setpoint' ? 'set-point' : 'nilai tetap'})
                 </div>
                 <div className="text-sm font-semibold text-foreground">
                   {data.rightValueType === 'setpoint' && data.rightValue
                     ? setPoints.find((sp) => String(sp.id) === data.rightValue)?.name || data.rightValue
-                    : data.rightValue || 'Not set'}
+                    : data.rightValue || 'Belum diatur'}
                 </div>
               </div>
             </div>
@@ -239,10 +239,10 @@ function ConditionNodeComponent({
                 <AlertTriangle className="mt-0.5 h-3 w-3 flex-shrink-0 text-accent" />
                 <span className="text-[10px] leading-tight text-accent">
                   {!data.leftValue && !data.rightValue
-                    ? 'Left and right values required'
+                    ? 'Nilai kiri dan kanan wajib diisi'
                     : !data.leftValue
-                      ? 'Left value required'
-                      : 'Right value required'}
+                      ? 'Nilai kiri wajib diisi'
+                      : 'Nilai kanan wajib diisi'}
                 </span>
               </div>
             )}

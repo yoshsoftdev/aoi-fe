@@ -8,10 +8,10 @@ interface StatusBadgeProps {
 
 export function StatusBadge({ status, className }: StatusBadgeProps) {
   const variants = {
-    online: { label: 'Online', className: 'bg-green-500/10 text-green-500 border-green-500/20' },
-    connecting: { label: 'Connecting', className: 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' },
+    online: { label: 'Online', className: 'bg-success/10 text-success border-success/30' },
+    connecting: { label: 'Connecting', className: 'bg-warning/10 text-warning border-warning/30' },
     offline: { label: 'Offline', className: 'bg-muted text-muted-foreground border-border' },
-    error: { label: 'Error', className: 'bg-destructive/10 text-destructive border-destructive/20' },
+    error: { label: 'Error', className: 'bg-danger/10 text-danger border-danger/30' },
   }
 
   const { label, className: statusClassName } = variants[status] || variants.offline

@@ -389,12 +389,12 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
               <Separator />
 
               <div className="space-y-2">
-                <Label>Modbus Function</Label>
+                <Label htmlFor="test-function">Modbus Function</Label>
                 <Select
                   value={testData.function}
                   onValueChange={(value) => setTestData({ ...testData, function: value as ModbusFunction })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger id="test-function">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -412,8 +412,9 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Alamat Awal</Label>
+                  <Label htmlFor="test-start-address">Alamat Awal</Label>
                   <Input
+                    id="test-start-address"
                     type="number"
                     min="0"
                     max="65535"
@@ -422,8 +423,9 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Quantity</Label>
+                  <Label htmlFor="test-quantity">Quantity</Label>
                   <Input
+                    id="test-quantity"
                     type="number"
                     min={getRequiredQuantity(testData.dataType)}
                     max="125"
@@ -445,7 +447,7 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
 
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Data Type</Label>
+                  <Label htmlFor="test-data-type">Data Type</Label>
                   <Select
                     value={testData.dataType}
                     onValueChange={(value) => {
@@ -458,7 +460,7 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
                       })
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="test-data-type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -477,12 +479,12 @@ export function TestStep({ activeConnection, addLog, onRawDataReceived, onNext }
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Byte Order</Label>
+                  <Label htmlFor="test-byte-order">Byte Order</Label>
                   <Select
                     value={testData.byteOrder}
                     onValueChange={(value) => setTestData({ ...testData, byteOrder: value as ByteOrder })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="test-byte-order">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

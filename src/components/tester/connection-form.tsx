@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -28,11 +28,17 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
 
+    // Empty number fields fall back to the placeholder value; the inputs' min/max already blocked out-of-range numbers.
+    const defaults: Record<string, unknown> =
+      protocol === 'SNMP' ? { port: 161 } : protocol === 'Modbus TCP' ? { port: 502, timeout: 1000 } : protocol === 'Modbus RTU' ? { timeout: 1000 } : {}
+    const filled = { ...config }
+    for (const [k, v] of Object.entries(defaults)) if (filled[k] == null || Number.isNaN(filled[k])) filled[k] = v
+
     const connection: Connection = {
       id: initialData?.id || Date.now().toString(),
       name,
       protocol,
-      config,
+      config: filled,
       status: 'disconnected',
     }
 
@@ -59,18 +65,25 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
                 id="port"
                 type="number"
                 placeholder="502"
-                value={config.port || 502}
-                onChange={(e) => setConfig({ ...config, port: parseInt(e.target.value) || 502 })}
+                min={1}
+                max={65535}
+                value={config.port ?? ''}
+                onChange={(e) => setConfig({ ...config, port: e.target.value === '' ? undefined : parseInt(e.target.value) })}
               />
+              {config.port != null && (config.port < 1 || config.port > 65535) && (
+                <p className="text-xs text-danger">Port harus antara 1 dan 65535.</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="timeout">Timeout (ms)</Label>
               <Input
                 id="timeout"
                 type="number"
-                placeholder="5000"
-                value={config.timeout || 5000}
-                onChange={(e) => setConfig({ ...config, timeout: parseInt(e.target.value) || 5000 })}
+                placeholder="1000"
+                min={1}
+                max={600000}
+                value={config.timeout ?? ''}
+                onChange={(e) => setConfig({ ...config, timeout: e.target.value === '' ? undefined : parseInt(e.target.value) })}
               />
             </div>
           </>
@@ -157,9 +170,11 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
               <Input
                 id="timeout"
                 type="number"
-                placeholder="5000"
-                value={config.timeout || 5000}
-                onChange={(e) => setConfig({ ...config, timeout: parseInt(e.target.value) || 5000 })}
+                placeholder="1000"
+                min={1}
+                max={600000}
+                value={config.timeout ?? ''}
+                onChange={(e) => setConfig({ ...config, timeout: e.target.value === '' ? undefined : parseInt(e.target.value) })}
               />
             </div>
           </>
@@ -213,9 +228,14 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
                 id="snmpPort"
                 type="number"
                 placeholder="161"
-                value={config.port || 161}
-                onChange={(e) => setConfig({ ...config, port: parseInt(e.target.value) || 161 })}
+                min={1}
+                max={65535}
+                value={config.port ?? ''}
+                onChange={(e) => setConfig({ ...config, port: e.target.value === '' ? undefined : parseInt(e.target.value) })}
               />
+              {config.port != null && (config.port < 1 || config.port > 65535) && (
+                <p className="text-xs text-danger">Port harus antara 1 dan 65535.</p>
+              )}
             </div>
             <div className="space-y-2">
               <Label htmlFor="version">Versi SNMP</Label>
@@ -250,12 +270,12 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{initialData ? 'Edit Koneksi' : 'Koneksi Baru'}</CardTitle>
-        <CardDescription>Konfigurasi transport layer untuk perangkat Anda</CardDescription>
-      </CardHeader>
-      <CardContent>
+    // Rendered inside a Dialog by ConnectionStep (UI_CONTRACT §3.2: create/edit from a list → Dialog)
+    <>
+      <DialogHeader>
+        <DialogTitle>{initialData ? 'Edit Koneksi' : 'Koneksi Baru'}</DialogTitle>
+        <DialogDescription>Konfigurasi transport layer untuk perangkat Anda</DialogDescription>
+      </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
@@ -298,17 +318,16 @@ export function ConnectionForm({ onSave, onCancel, initialData }: ConnectionForm
 
           {renderProtocolFields()}
 
-          <div className="flex gap-2 pt-2">
-            <Button type="submit" className="flex-1">
-              {initialData ? 'Perbarui' : 'Buat'}
-            </Button>
-            <Button type="button" variant="secondary" onClick={onCancel}>
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="outline" onClick={onCancel}>
               Batal
             </Button>
-          </div>
+            <Button type="submit">
+              {initialData ? 'Simpan Perubahan' : 'Buat Koneksi'}
+            </Button>
+          </DialogFooter>
         </form>
-      </CardContent>
-    </Card>
+    </>
   )
 }
 

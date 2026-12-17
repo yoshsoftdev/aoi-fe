@@ -12,19 +12,19 @@ const ACTION_CONFIG: Record<
   'alarm-notification': {
     icon: Bell,
     color: 'hsl(0 72% 51%)',
-    label: 'Alarm Notification',
+    label: 'Notifikasi Alarm',
     borderColor: 'hsl(0 72% 51%)',
   },
   'write-dynamic': {
     icon: Pencil,
     color: 'hsl(142 71% 45%)',
-    label: 'Write Dynamic Value',
+    label: 'Tulis Nilai',
     borderColor: 'hsl(142 71% 45%)',
   },
   'trigger-preset': {
     icon: Zap,
     color: 'hsl(142 71% 50%)',
-    label: 'Trigger Preset',
+    label: 'Jalankan Preset',
     borderColor: 'hsl(142 71% 50%)',
   },
 }
@@ -33,22 +33,22 @@ function getValidationWarnings(data: ActionNodeData): string[] {
   const warnings: string[] = []
   switch (data.actionType) {
     case 'alarm-notification':
-      if (!data.alarmTitle) warnings.push('Title required')
-      if (!data.alarmSeverity) warnings.push('Severity required')
-      if (!data.alarmMessage) warnings.push('Message required')
+      if (!data.alarmTitle) warnings.push('Judul wajib diisi')
+      if (!data.alarmSeverity) warnings.push('Tingkat wajib dipilih')
+      if (!data.alarmMessage) warnings.push('Pesan wajib diisi')
       break
     case 'write-dynamic':
       if ((data.targetType || 'parameter') === 'setpoint') {
-        if (!data.targetSetPoint) warnings.push('Target required')
+        if (!data.targetSetPoint) warnings.push('Tujuan wajib dipilih')
       } else if (!data.targetParameter) {
-        warnings.push('Target required')
+        warnings.push('Tujuan wajib dipilih')
       }
-      if (!data.valueSource) warnings.push('Source required')
-      if (data.valueSource === 'static' && !data.staticValue) warnings.push('Value required')
+      if (!data.valueSource) warnings.push('Sumber wajib dipilih')
+      if (data.valueSource === 'static' && !data.staticValue) warnings.push('Nilai wajib diisi')
       if (data.valueSource === 'setpoint' && !data.sourceSetpoint) warnings.push('Set-point required')
       break
     case 'trigger-preset':
-      if (!data.presetName) warnings.push('Preset required')
+      if (!data.presetName) warnings.push('Preset wajib dipilih')
       break
   }
   return warnings
@@ -93,7 +93,7 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
         <span className="text-sm font-semibold text-white">{config.label}</span>
         {!data.enabled && (
           <span className="ml-auto rounded bg-black/20 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
-            Disabled
+            Nonaktif
           </span>
         )}
         {hasWarnings && data.enabled && (
@@ -106,7 +106,7 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
         {/* Action Type Display */}
         <div className="rounded border border-border bg-secondary px-2 py-2">
           <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-            Action Type
+            Jenis Aksi
           </div>
           <div className="flex items-center gap-2">
             <span style={{ color: config.color }}>
@@ -122,7 +122,7 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
             {data.alarmTitle && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  Title
+                  Judul
                 </div>
                 <div className="text-sm font-semibold text-foreground">{data.alarmTitle}</div>
               </div>
@@ -130,15 +130,17 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
             {data.alarmSeverity && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  Severity
+                  Tingkat
                 </div>
-                <div className="text-sm font-semibold text-foreground capitalize">{data.alarmSeverity}</div>
+                <div className="text-sm font-semibold text-foreground">
+                  {({ info: 'Info', warning: 'Peringatan', critical: 'Kritis' } as Record<string, string>)[data.alarmSeverity] || data.alarmSeverity}
+                </div>
               </div>
             )}
             {data.alarmMessage && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  Message
+                  Pesan
                 </div>
                 <div className="text-sm font-semibold text-foreground">{data.alarmMessage}</div>
               </div>
@@ -152,7 +154,7 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
             {((data.targetType || 'parameter') === 'setpoint' ? data.targetSetPoint : data.targetParameter) && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  {(data.targetType || 'parameter') === 'setpoint' ? 'Target Set-Point' : 'Target Parameter'}
+                  {(data.targetType || 'parameter') === 'setpoint' ? 'Set-Point Tujuan' : 'Parameter Tujuan'}
                 </div>
                 <div className="text-sm font-semibold text-foreground">
                   {(data.targetType || 'parameter') === 'setpoint'
@@ -164,15 +166,15 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
             {data.valueSource && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  Value Source
+                  Sumber Nilai
                 </div>
-                <div className="text-sm font-semibold text-foreground capitalize">{data.valueSource}</div>
+                <div className="text-sm font-semibold text-foreground capitalize">{data.valueSource === 'static' ? 'Nilai tetap' : data.valueSource === 'setpoint' ? 'Set-point' : data.valueSource}</div>
               </div>
             )}
             {data.valueSource === 'static' && data.staticValue && (
               <div className="rounded border border-border bg-secondary px-2 py-2">
                 <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-                  Static Value
+                  Nilai Tetap
                 </div>
                 <div className="text-sm font-semibold text-foreground">{data.staticValue}</div>
               </div>
@@ -194,7 +196,7 @@ function ActionNodeComponent({ data, selected, parameters = [], setPoints = [] }
         {data.actionType === 'trigger-preset' && data.presetName && (
           <div className="rounded border border-border bg-secondary px-2 py-2">
             <div className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground mb-1">
-              Preset Parameter
+              Parameter Preset
             </div>
             <div className="text-sm font-semibold text-foreground">
               {parameters.find((p) => String(p.id) === data.presetName)?.nama || data.presetName}

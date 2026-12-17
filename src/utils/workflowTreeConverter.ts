@@ -17,65 +17,65 @@ export function validateNodeData(nodes: Node[], edges: Edge[]): string[] {
     if (node.type === 'trigger') {
       const triggerData = node.data as TriggerNodeData
       if (triggerData.triggerType !== 'start' && !triggerData.source_id && !triggerData.parameter && !triggerData.setpoint) {
-        errors.push(`Node "${nodeLabel}" (Trigger): Parameter atau Set-point belum dipilih`)
+        errors.push(`Node "${nodeLabel}" (Pemicu): Parameter atau Set-point belum dipilih`)
       }
     } else if (node.type === 'condition') {
       const conditionData = node.data as ConditionNodeData
       if (conditionData.conditionType === 'comparison') {
         // Check left source
         if (conditionData.leftSourceType === 'parameter' && !conditionData.leftSourceId && !conditionData.leftValue) {
-          errors.push(`Node "${nodeLabel}" (Condition): Parameter kiri belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Parameter kiri belum dipilih`)
         } else if (conditionData.leftSourceType === 'setpoint' && !conditionData.leftSourceId) {
-          errors.push(`Node "${nodeLabel}" (Condition): Set-point kiri belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Set-point kiri belum dipilih`)
         }
         // Check right value
         if (conditionData.rightValueType === 'static' && !conditionData.rightValue) {
-          errors.push(`Node "${nodeLabel}" (Condition): Nilai kanan belum diisi`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Nilai kanan belum diisi`)
         } else if (conditionData.rightValueType === 'setpoint' && !conditionData.rightSourceId) {
-          errors.push(`Node "${nodeLabel}" (Condition): Set-point kanan belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Set-point kanan belum dipilih`)
         }
       } else if (conditionData.conditionType === 'time_window') {
         if (!conditionData.timeWindow?.startTime || !conditionData.timeWindow?.endTime) {
-          errors.push(`Node "${nodeLabel}" (Condition): Waktu mulai atau waktu akhir belum diisi`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Waktu mulai atau waktu akhir belum diisi`)
         }
       } else if (conditionData.conditionType === 'parameter_status') {
         if (!conditionData.statusSourceId) {
-          errors.push(`Node "${nodeLabel}" (Condition): Parameter status belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Parameter status belum dipilih`)
         }
         if (!conditionData.statusValue) {
-          errors.push(`Node "${nodeLabel}" (Condition): Status online/offline belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Kondisi): Status online/offline belum dipilih`)
         }
       }
     } else if (node.type === 'action') {
       const actionData = node.data as ActionNodeData
       if (actionData.actionType === 'alarm-notification') {
         if (!actionData.alarmTitle) {
-          errors.push(`Node "${nodeLabel}" (Action): Judul alarm belum diisi`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Judul alarm belum diisi`)
         }
         if (!actionData.alarmMessage) {
-          errors.push(`Node "${nodeLabel}" (Action): Pesan alarm belum diisi`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Pesan alarm belum diisi`)
         }
         if (!actionData.alarmSeverity) {
-          errors.push(`Node "${nodeLabel}" (Action): Tingkat keparahan alarm belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Tingkat keparahan alarm belum dipilih`)
         }
       } else if (actionData.actionType === 'write-dynamic') {
         if ((actionData.targetType || "parameter") === "setpoint") {
           if (!actionData.targetSetPointId && !actionData.targetSetPoint) {
-            errors.push(`Node "${nodeLabel}" (Action): Target set-point belum dipilih`)
+            errors.push(`Node "${nodeLabel}" (Aksi): Target set-point belum dipilih`)
           }
         } else if (!actionData.targetId && !actionData.targetParameter) {
-          errors.push(`Node "${nodeLabel}" (Action): Target parameter belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Target parameter belum dipilih`)
         }
         if (!actionData.valueSource) {
-          errors.push(`Node "${nodeLabel}" (Action): Sumber nilai belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Sumber nilai belum dipilih`)
         } else if (actionData.valueSource === 'static' && !actionData.staticValue) {
-          errors.push(`Node "${nodeLabel}" (Action): Nilai statis belum diisi`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Nilai statis belum diisi`)
         } else if (actionData.valueSource === 'setpoint' && !actionData.sourceSetpointId && !actionData.sourceSetpoint) {
-          errors.push(`Node "${nodeLabel}" (Action): Set-point sumber belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Set-point sumber belum dipilih`)
         }
       } else if (actionData.actionType === 'trigger-preset') {
         if (!actionData.presetId && !actionData.presetName) {
-          errors.push(`Node "${nodeLabel}" (Action): Preset parameter belum dipilih`)
+          errors.push(`Node "${nodeLabel}" (Aksi): Preset parameter belum dipilih`)
         }
       }
     } else if (node.type === 'timer') {
@@ -127,13 +127,13 @@ export function validateWorkflowGraph(nodes: Node[], edges: Edge[]): string[] {
   // Check for trigger node
   const triggerNode = nodes.find((n) => n.type === 'trigger')
   if (!triggerNode) {
-    errors.push('At least 1 Trigger node required')
+    errors.push('Tambahkan 1 node Pemicu (mis. Parameter Berubah)')
   }
 
   // Check for action node
   const hasAction = nodes.some((n) => n.type === 'action')
   if (!hasAction) {
-    errors.push('At least 1 Action node required')
+    errors.push('Tambahkan minimal 1 node Aksi (mis. Notifikasi Alarm)')
   }
 
   // Check for Trigger -> Action direct connections (warn only for non-START triggers)
@@ -142,7 +142,7 @@ export function validateWorkflowGraph(nodes: Node[], edges: Edge[]): string[] {
     const targetNode = nodes.find((n) => n.id === edge.target)
     const triggerType = (sourceNode?.data as TriggerNodeData | undefined)?.triggerType
     if (sourceNode?.type === 'trigger' && triggerType !== 'start' && targetNode?.type === 'action') {
-      errors.push('Trigger connected directly to Action (should have IF in between)')
+      errors.push('Pemicu tidak boleh langsung ke Aksi: sisipkan node Kondisi di antaranya')
       break
     }
   }
@@ -175,7 +175,7 @@ export function validateWorkflowGraph(nodes: Node[], edges: Edge[]): string[] {
 
   for (const node of nodes) {
     if (!visited.has(node.id) && hasCycle(node.id)) {
-      errors.push('Cyclic reference detected in workflow graph')
+      errors.push('Ada sambungan yang berputar (loop) di workflow')
       break
     }
   }
@@ -191,7 +191,7 @@ export function validateWorkflowGraph(nodes: Node[], edges: Edge[]): string[] {
       const currentDepth = depthMap.get(currentId) || 0
 
       if (currentDepth > WORKFLOW_MAX_DEPTH) {
-        errors.push(`Max depth exceeded: ${currentDepth} (max: ${WORKFLOW_MAX_DEPTH})`)
+        errors.push(`Workflow terlalu dalam: ${currentDepth} tingkat (maks ${WORKFLOW_MAX_DEPTH})`)
         break
       }
 
@@ -530,12 +530,12 @@ export function convertTreeToNodes(tree: WorkflowTree): { nodes: Node[]; edges: 
     type: 'trigger',
     position: triggerPosition,
     data: {
-      label: isStartTrigger ? 'Start' : isParameterTrigger ? 'Parameter Changed' : 'Set-Point Changed',
+      label: isStartTrigger ? 'Mulai' : isParameterTrigger ? 'Parameter Berubah' : 'Set-Point Berubah',
       description: isStartTrigger
-        ? 'Runs continuously after workflow is loaded'
+        ? 'Berjalan terus selama workflow aktif'
         : isParameterTrigger
-          ? 'Fires when a parameter value changes'
-          : 'Fires when a set-point is modified',
+          ? 'Jalan saat nilai parameter berubah'
+          : 'Jalan saat set-point diubah',
       triggerType: isStartTrigger ? 'start' : isParameterTrigger ? 'parameter-changed' : 'setpoint-changed',
       source_id: tree.trigger.source_id,
       parameter: isParameterTrigger ? String(tree.trigger.source_id) : undefined,
@@ -620,7 +620,7 @@ function buildNodeFromTree(
     
     // Build action node data based on action type
     let nodeData: any = {
-      label: actionType === 'ALARM_NOTIFICATION' ? 'Alarm Notification' : actionType === 'WRITE_DYNAMIC' ? 'Write Dynamic Value' : 'Trigger Preset',
+      label: actionType === 'ALARM_NOTIFICATION' ? 'Notifikasi Alarm' : actionType === 'WRITE_DYNAMIC' ? 'Tulis Nilai' : 'Jalankan Preset',
       description: '',
       actionType: actionType === 'ALARM_NOTIFICATION' ? 'alarm-notification' : actionType === 'WRITE_DYNAMIC' ? 'write-dynamic' : 'trigger-preset',
       enabled: true,
@@ -743,7 +743,7 @@ function buildNodeFromTree(
     } else {
       // Build comparison condition node
       nodeData = {
-        label: 'IF Condition',
+        label: 'Kondisi JIKA',
         description: '',
         conditionType: 'comparison',
         leftSourceType: treeNode.condition?.left?.type || 'parameter',

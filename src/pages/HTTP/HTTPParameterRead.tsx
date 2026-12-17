@@ -181,7 +181,7 @@ export function HTTPParameterRead() {
 
   const handleTest = async () => {
     if (!curlCommand.trim()) {
-      showToast({ title: 'Error', message: 'Please enter a curl command', type: 'error' })
+      showToast({ title: 'Periksa input', message: 'Isi perintah cURL terlebih dahulu.', type: 'warning', duration: 6000 })
       return
     }
 
@@ -246,13 +246,13 @@ export function HTTPParameterRead() {
         setExpandedPaths(new Set(['']))
       } else {
         // Not JSON, show as text
-        showToast({ title: 'Warning', message: 'Response is not JSON', type: 'warning' })
+        showToast({ title: 'Respons bukan JSON', message: 'Field nilai hanya bisa dipilih dari respons JSON.', type: 'warning', duration: 6000 })
         setJsonResponse(null)
       }
 
-      showToast({ title: 'Success', message: 'Successfully fetched data', type: 'success' })
+      showToast({ title: 'Berhasil', message: 'Data berhasil diambil.', type: 'success', duration: 4000 })
     } catch (error: any) {
-      showToast({ title: 'Error', message: error.message || 'Failed to fetch data', type: 'error' })
+      showToast({ title: 'Gagal mengambil data', message: `${error.message || 'Endpoint tidak merespons'}. Periksa URL dan autentikasi.`, type: 'error' })
       setJsonResponse(null)
       setSelectedValueField('')
       setExpandedPaths(new Set())
@@ -263,17 +263,17 @@ export function HTTPParameterRead() {
 
   const handleSave = async () => {
     if (!parameterName.trim()) {
-      showToast({ title: 'Error', message: 'Please enter parameter name', type: 'error' })
+      showToast({ title: 'Periksa input', message: 'Isi nama parameter.', type: 'warning', duration: 6000 })
       return
     }
 
     if (!selectedValueField) {
-      showToast({ title: 'Error', message: 'Please select value field', type: 'error' })
+      showToast({ title: 'Periksa input', message: 'Pilih field nilai dari respons JSON.', type: 'warning', duration: 6000 })
       return
     }
 
     if (!curlCommand.trim()) {
-      showToast({ title: 'Error', message: 'Please enter a curl command', type: 'error' })
+      showToast({ title: 'Periksa input', message: 'Isi perintah cURL terlebih dahulu.', type: 'warning', duration: 6000 })
       return
     }
 
@@ -346,7 +346,7 @@ export function HTTPParameterRead() {
       try {
         const createdConfig = await httpService.create(httpConfigPayload)
         console.log('HTTP config created:', createdConfig)
-        showToast({ title: 'Success', message: 'Parameter saved successfully', type: 'success' })
+        showToast({ title: 'Berhasil', message: 'Parameter tersimpan.', type: 'success', duration: 4000 })
       } catch (httpError: any) {
         console.error('Error creating HTTP config:', httpError)
         const errorMessage = httpError?.response?.data?.error || httpError?.message || 'Failed to create HTTP config'
@@ -361,170 +361,134 @@ export function HTTPParameterRead() {
       setExpandedPaths(new Set())
       setPollingInterval('60')
     } catch (error: any) {
-      showToast({ title: 'Error', message: error.message || 'Failed to save parameter', type: 'error' })
+      showToast({ title: 'Gagal menyimpan', message: `${error.message || 'Kesalahan tidak diketahui'}. Coba simpan lagi.`, type: 'error' })
     } finally {
       setIsSaving(false)
     }
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center gap-3">
-        <Globe className="h-6 w-6 text-primary" />
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">HTTP Parameter Read</h1>
-          <p className="text-sm text-muted-foreground">
-            Create parameter read from HTTP GET endpoint
-          </p>
-        </div>
-      </div>
+    // Template B (UI_CONTRACT §3.2): one left-aligned column, sections stacked, actions at the bottom
+    <div className="p-6 max-w-3xl space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>1. Konfigurasi Endpoint</CardTitle>
+          <CardDescription>Nama parameter dan perintah curl untuk endpoint HTTP GET</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="parameter-name">Nama Parameter *</Label>
+            <Input
+              id="parameter-name"
+              value={parameterName}
+              onChange={(e) => setParameterName(e.target.value)}
+              placeholder="Contoh: Sensor Suhu…"
+            />
+          </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        {/* Left Column: Input */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Parameter Configuration</CardTitle>
-              <CardDescription>Enter parameter name and curl command</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="parameter-name">Parameter Name</Label>
-                <Input
-                  id="parameter-name"
-                  value={parameterName}
-                  onChange={(e) => setParameterName(e.target.value)}
-                  placeholder="e.g., Temperature Sensor"
-                  className="border-border bg-secondary text-foreground"
-                />
-              </div>
+          <div className="space-y-2">
+            <Label htmlFor="curl-command">Perintah cURL *</Label>
+            <Textarea
+              id="curl-command"
+              value={curlCommand}
+              onChange={(e) => setCurlCommand(e.target.value)}
+              placeholder='curl -u "username:password" "https://example.com/api/data"'
+              rows={5}
+              spellCheck={false}
+              className="font-mono text-sm"
+            />
+            <p className="text-xs text-muted-foreground">
+              Perintah curl lengkap termasuk URL, header, dan autentikasi.
+            </p>
+          </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="curl-command">cURL Command</Label>
-                <Textarea
-                  id="curl-command"
-                  value={curlCommand}
-                  onChange={(e) => setCurlCommand(e.target.value)}
-                  placeholder='curl -u "username:password" "https://example.com/api/data"'
-                  rows={6}
-                  className="font-mono text-sm border-border bg-secondary text-foreground"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Enter the full curl command including URL, headers, and authentication
-                </p>
-              </div>
+          <div className="space-y-2 sm:max-w-xs">
+            <Label htmlFor="polling-interval">Interval Polling (detik)</Label>
+            <Input
+              id="polling-interval"
+              type="number"
+              inputMode="numeric"
+              value={pollingInterval}
+              onChange={(e) => setPollingInterval(e.target.value)}
+              placeholder="60"
+              min="1"
+            />
+          </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="polling-interval">Polling Interval (seconds)</Label>
-                <Input
-                  id="polling-interval"
-                  type="number"
-                  value={pollingInterval}
-                  onChange={(e) => setPollingInterval(e.target.value)}
-                  placeholder="60"
-                  min="1"
-                  className="border-border bg-secondary text-foreground"
-                />
-                <p className="text-xs text-muted-foreground">
-                  How often to poll this endpoint (in seconds)
-                </p>
-              </div>
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleTest}
+              disabled={isTesting || !curlCommand.trim()}
+            >
+              {isTesting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Menguji…
+                </>
+              ) : (
+                <>
+                  <Play className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Uji & Ambil Data
+                </>
+              )}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
-              <Button
-                onClick={handleTest}
-                disabled={isTesting || !curlCommand.trim()}
-                className="w-full"
-              >
-                {isTesting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Testing...
-                  </>
-                ) : (
-                  <>
-                    <Play className="mr-2 h-4 w-4" />
-                    Test & Fetch Data
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-
-          {/* JSON Response Preview */}
-          {jsonResponse && (
-            <Card>
-              <CardHeader>
-                <CardTitle>JSON Response</CardTitle>
-                <CardDescription>Response from the endpoint</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <pre className="p-4 rounded-lg bg-secondary border border-border overflow-auto max-h-96 text-xs">
-                  {JSON.stringify(jsonResponse, null, 2)}
-                </pre>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-
-        {/* Right Column: Value Field Selection */}
-        <div className="space-y-6">
-          {jsonResponse ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>Select Value Field</CardTitle>
-                <CardDescription>
-                  Navigate through the JSON structure and click on a value field to select it
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="border border-border rounded-lg p-4 bg-secondary/30 max-h-[600px] overflow-auto">
-                  {renderJsonNode(jsonResponse, '')}
+      <Card>
+        <CardHeader>
+          <CardTitle>2. Pilih Field Nilai</CardTitle>
+          <CardDescription>
+            {jsonResponse
+              ? 'Klik field bernilai pada struktur JSON untuk dipakai sebagai nilai parameter.'
+              : 'Jalankan "Uji & Ambil Data" dulu untuk melihat struktur JSON.'}
+          </CardDescription>
+        </CardHeader>
+        {jsonResponse && (
+          <CardContent className="space-y-4">
+            <div className="border border-border rounded-lg p-4 bg-secondary/30 max-h-[480px] overflow-auto">
+              {renderJsonNode(jsonResponse, '')}
+            </div>
+            {selectedValueField && (
+              <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg">
+                <div className="text-sm font-medium text-primary mb-1">Field terpilih</div>
+                <div className="text-sm font-mono text-foreground break-all">{selectedValueField}</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Nilai: {String(getValueByPath(jsonResponse, selectedValueField))}
                 </div>
-                {selectedValueField && (
-                  <div className="mt-4 p-3 bg-primary/10 border border-primary/20 rounded-lg">
-                    <div className="text-sm font-medium text-primary mb-1">Selected Value Field:</div>
-                    <div className="text-sm font-mono text-foreground">{selectedValueField}</div>
-                    <div className="text-xs text-muted-foreground mt-1">
-                      Value: {String(getValueByPath(jsonResponse, selectedValueField))}
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle>Select Value Field</CardTitle>
-                <CardDescription>Test fetch data first to see JSON structure</CardDescription>
-              </CardHeader>
-            </Card>
-          )}
+              </div>
+            )}
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground">Lihat respons JSON mentah</summary>
+              <pre className="mt-2 p-4 rounded-lg bg-secondary border border-border overflow-auto max-h-96 text-xs">
+                {JSON.stringify(jsonResponse, null, 2)}
+              </pre>
+            </details>
+          </CardContent>
+        )}
+      </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Save Parameter</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Button
-                onClick={handleSave}
-                disabled={isSaving || !parameterName.trim() || !selectedValueField}
-                className="w-full"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="mr-2 h-4 w-4" />
-                    Save Parameter
-                  </>
-                )}
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
+      <div className="flex justify-end gap-2">
+        <Button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving || !parameterName.trim() || !selectedValueField}
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              Menyimpan…
+            </>
+          ) : (
+            <>
+              <Save className="mr-2 h-4 w-4" aria-hidden="true" />
+              Simpan Parameter
+            </>
+          )}
+        </Button>
       </div>
     </div>
   )
